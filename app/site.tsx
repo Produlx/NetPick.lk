@@ -19,7 +19,8 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
-import { plans, providers } from "../data.json";
+import catalog from "../data.json";
+const { plans, providers } = catalog;
 
 type Plan = (typeof plans)[number];
 const provider = (p: Plan) => providers.find((v) => v.id === p.provider)!;
@@ -226,8 +227,10 @@ export default function Site({ page }: { page: string }) {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-3">
+          <div className="header-actions flex items-center gap-3">
             <button
+              className="theme-switch"
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
               aria-label="Toggle dark mode"
               aria-pressed={dark}
               onClick={() => {
@@ -237,7 +240,12 @@ export default function Site({ page }: { page: string }) {
                 } catch {}
               }}
             >
-              {dark ? <Sun /> : <Moon />}
+              <span className="glass-track" aria-hidden="true">
+                <span className="orb">
+                  <Sun size={14} />
+                  <Moon size={14} />
+                </span>
+              </span>
             </button>
             <Link
               className="compare"

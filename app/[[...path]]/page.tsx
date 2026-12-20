@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
-import { providers } from "../../data.json";
+import catalog from "../../data.json";
+const { providers } = catalog;
 import Site from "../site";
 const routes: Record<string, string> = {
   "": "Compare internet packages in Sri Lanka",

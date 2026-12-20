@@ -1,4 +1,5 @@
-import { providers } from "../data.json";
+import catalog from "../data.json";
+const { providers } = catalog;
 export default function sitemap() {
   const base =
     process.env.SITE_URL ||
