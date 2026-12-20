@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Mountain, Orbit, Pause, Play } from "lucide-react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 const tau = 2 * Math.PI;
 type Point = [number, number, number, number];
@@ -119,7 +118,7 @@ function animate(canvas: HTMLCanvasElement) {
     previous = 0,
     progress = 0,
     visible = true;
-  const hero = canvas.closest("section")!;
+
   function draw() {
     const t = elapsed / 1000;
     const phase = (t / 8 + progress) % 3;
@@ -140,9 +139,30 @@ function animate(canvas: HTMLCanvasElement) {
       cr = Math.cos(spin),
       sr = Math.sin(spin);
     const colors = canvas.closest(".dark") ? palettes[1] : palettes[0];
-    const size = Math.min(width / 4.35, height / 3.48);
+    const mobile = width < 700;
+    const size = Math.min(width * 0.19, height * 0.25, 245);
+    const centerX = width * (0.89 + 0.025 * Math.sin(t * 0.19));
+    const centerY = height * (0.67 + 0.07 * Math.sin(t * 0.24 + progress));
     ctx.clearRect(0, 0, width, height);
-    const count = width < 410 ? 3000 : dots.length;
+    // Sparse points drifting through the open spaces between sections.
+    const dust = mobile ? 140 : 340;
+    for (let i = 0; i < dust; i++) {
+      const p = dots[i];
+      const x = ((p.phase / tau) * width + t * (1 + p.size) * 2) % width;
+      const y =
+        (((i * 0.618034 * height +
+          height * 2 +
+          12 * Math.sin(t * 0.36 + p.phase) -
+          progress * 33) %
+          height) +
+          height) %
+        height;
+      const s = p.size * 1.45;
+      ctx.globalAlpha = 0.28 + 0.17 * Math.sin(t * 0.9 + p.phase);
+      ctx.fillStyle = colors[i % 5];
+      ctx.fillRect(x, y, s, s);
+    }
+    const count = mobile ? 2400 : 5200;
     for (let i = 0; i < count; i++) {
       const p = dots[i],
         a = p.forms[stage],
@@ -156,12 +176,12 @@ function animate(canvas: HTMLCanvasElement) {
         dy = y * ct - dz * st,
         depth = y * st + dz * ct;
       const scale = 6 / (6 - depth);
-      const px = width * 0.5 + (dx * cr - dy * sr) * scale * size;
+      const px = centerX + (dx * cr - dy * sr) * scale * size;
       const py =
-        height * 0.47 +
+        centerY +
         (dy * cr + dx * sr) * scale * size +
         Math.sin(t * 0.85) * size * 0.046;
-      const s = p.size * scale * (width < 410 ? 0.83 : 1);
+      const s = p.size * scale * (mobile ? 1 : 1.42);
       ctx.fillStyle = colors[mix > i / count ? b[3] : a[3]];
       ctx.globalAlpha = Math.min(
         1,
@@ -171,6 +191,15 @@ function animate(canvas: HTMLCanvasElement) {
         ),
       );
       ctx.fillRect(px, py, s, s);
+      if (i % 2 === 0) {
+        // A smaller, counter-rotating echo along the opposite margin.
+        const lx = width * 0.075 + (dx * cr + dy * sr) * size * 0.73 * scale;
+        const ly =
+          height * (0.36 + 0.06 * Math.sin(t * 0.28 - progress)) +
+          (dy * cr - dx * sr) * size * 0.73 * scale;
+        ctx.globalAlpha *= 0.77;
+        ctx.fillRect(lx, ly, s * 0.93, s * 0.93);
+      }
     }
     ctx.globalAlpha = 1;
   }
@@ -179,13 +208,7 @@ function animate(canvas: HTMLCanvasElement) {
     if (now - previous >= 32) {
       elapsed += Math.min(64, now - previous);
       previous = now;
-      const target = Math.max(
-        0,
-        Math.min(
-          1.9,
-          ((145 - hero.getBoundingClientRect().top) / height) * 2.1,
-        ),
-      );
+      const target = (Math.max(0, window.scrollY) / Math.max(1, height)) * 0.62;
       progress += (target - progress) * 0.13;
       draw();
     }
@@ -206,7 +229,7 @@ function animate(canvas: HTMLCanvasElement) {
   const resize = new ResizeObserver(() => {
     width = canvas.clientWidth;
     height = canvas.clientHeight;
-    const dpr = Math.min(devicePixelRatio, 1.75);
+    const dpr = Math.min(devicePixelRatio, width < 700 ? 1.5 : 1.25);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -238,55 +261,63 @@ function animate(canvas: HTMLCanvasElement) {
   };
 }
 
-export default function ParticleScene() {
+type Preferences = {
+  dark: boolean;
+  toggleTheme: () => void;
+  paused: boolean;
+  toggleMotion: () => void;
+};
+const BackgroundContext = createContext<Preferences | null>(null);
+
+export function useBackground() {
+  const settings = useContext(BackgroundContext);
+  if (!settings) throw new Error("Missing background layout");
+  return settings;
+}
+
+// Keep one canvas and animation clock alive across client-side route changes.
+export default function Background({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [landscape, setLandscape] = useState(false);
+  const [dark, setDark] = useState(false);
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        setLandscape(localStorage.getItem("scene") === "landscape");
+        setDark(localStorage.getItem("theme") === "dark");
+        setPaused(localStorage.getItem("particles") === "paused");
       } catch {}
     }, 0);
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    if (ref.current && !landscape) return animate(ref.current);
-  }, [landscape]);
+    if (ref.current) return animate(ref.current);
+  }, []);
+  function toggleTheme() {
+    setDark(!dark);
+    try {
+      localStorage.setItem("theme", dark ? "light" : "dark");
+    } catch {}
+  }
+  function toggleMotion() {
+    setPaused(!paused);
+    try {
+      localStorage.setItem("particles", paused ? "playing" : "paused");
+    } catch {}
+  }
   return (
-    <>
-      <div
-        className={"particle-sky" + (landscape ? " landscape-active" : "")}
-        aria-hidden="true"
-      >
-        <canvas ref={ref} data-paused={paused} />
+    <BackgroundContext.Provider
+      value={{ dark, toggleTheme, paused, toggleMotion }}
+    >
+      <div className={dark ? "shell dark" : "shell"}>
+        <div className="particle-sky" aria-hidden="true">
+          <canvas ref={ref} data-paused={paused} />
+        </div>
+        {children}
       </div>
-      <div className="scene-tools">
-        {!landscape && (
-          <button
-            className="pause-motion"
-            aria-label={paused ? "Play animation" : "Pause animation"}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <Play size={15} /> : <Pause size={15} />}
-          </button>
-        )}
-        <button
-          onClick={() => {
-            setPaused(false);
-            setLandscape(!landscape);
-            try {
-              localStorage.setItem(
-                "scene",
-                landscape ? "particles" : "landscape",
-              );
-            } catch {}
-          }}
-        >
-          {landscape ? <Orbit size={16} /> : <Mountain size={16} />}
-          {landscape ? "Particles" : "Landscape"}
-        </button>
-      </div>
-    </>
+    </BackgroundContext.Provider>
   );
 }

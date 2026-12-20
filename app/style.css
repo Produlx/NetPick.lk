@@ -607,7 +607,7 @@ footer.wrap {
   .shell, header, article, .panel, .hero, .search, .tablewrap {
     transition: background-color .4s, color .3s, border-color .35s, box-shadow .32s, transform .32s;
   }
-  .hero > :not(.night-scene, .particle-sky, .scene-tools) { animation: rise .65s cubic-bezier(.18,.8,.27,1) backwards; }
+  .hero > :not(.night-scene) { animation: rise .65s cubic-bezier(.18,.8,.27,1) backwards; }
   .hero h1 { animation-delay: .07s; }
   .hero p { animation-delay: .14s; }
   .hero form { animation-delay: .21s; }
@@ -789,64 +789,53 @@ nav a[aria-current]::after, nav a:hover::after { transform: scaleX(1); }
 @keyframes page-in { from { opacity:.3; transform:translateY(14px) scale(.995); } to { opacity:1; transform:none; } }
 @keyframes heading-in { from { opacity:0; transform:translateX(-16px); } to { opacity:1; transform:none; } }
 
-/* The opaque canvas backdrop crossfades with the original day/night scene. */
+
+/* A shared viewport layer sits behind all routes and never catches input. */
+.shell { isolation: isolate; }
 .particle-sky {
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  pointer-events:none;
-  background:radial-gradient(ellipse 37% 80% at 76% 47%,#cce2e6,transparent),linear-gradient(115deg,#edf5eb 37%,#e4f1ed 70%,#f8eddb);
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 36% 55% at 96% 64%, #b8dce54a, transparent),
+    radial-gradient(ellipse 32% 49% at 4% 40%, #badfc954, transparent);
 }
 .dark .particle-sky {
-  background:radial-gradient(ellipse 33% 73% at 75% 43%,#182f50,transparent),linear-gradient(120deg,#112739 20%,#0a1426 70%,#151b2b);
+  background:
+    radial-gradient(ellipse 36% 55% at 96% 64%, #19477d55, transparent),
+    radial-gradient(ellipse 32% 49% at 4% 40%, #16645b42, transparent);
 }
-.particle-sky::before, .particle-sky::after {
-  content:"";
-  position:absolute;
-  inset:-12%;
-  background-image:radial-gradient(circle,#478482 1px, transparent 1.4px),radial-gradient(circle,#b2834f .9px,transparent 1.2px);
-  background-size:109px 89px,157px 137px;
-  background-position:12px 32px,55px 17px;
-  mask-image:linear-gradient(90deg, transparent 34%, black 70%);
-  opacity:.42;
+.particle-sky canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: .72;
+  mask-image: linear-gradient(90deg, black, #0005 27%, #0004 65%, black);
 }
-.particle-sky::after { transform:rotate(11deg);background-size:73px 113px,197px 101px;opacity:.25; }
-.dark .particle-sky::before,.dark .particle-sky::after { filter:brightness(2.4); }
-.particle-sky canvas { position:absolute;right:0;bottom:0;width:49%;height:100%; }
-.particle-sky.landscape-active { opacity:0; }
-.scene-tools {
-  position:absolute;
-  bottom:12px;
-  right:16px;
-  display:flex;
-  gap:6px;
+article, .panel { background: color-mix(in srgb,var(--paper) 95%,transparent); }
+.pause-motion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-weight: 600;
+  border-radius: 10px;
+  color: var(--green);
 }
-.scene-tools button {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  background:color-mix(in srgb,var(--paper) 92%,transparent);
-  color:var(--ink);
-  font-size:12px;
-  font-weight:600;
-  min-height:34px;
-  min-width:34px;
-  border-radius:20px;
-  border:1px solid var(--line);
-  padding:0 10px;
+.pause-motion:hover { background: var(--soft); }
+@media (max-width: 767px) {
+  .pause-motion { min-height: 44px; min-width: 40px; }
+  .pause-motion span { display: none; }
+  .sync-info { margin-right: auto; }
+  .particle-sky canvas { opacity: .63; }
 }
-.scene-tools button:hover { background:var(--paper);transform:translateY(-2px); }
-@media(max-width:1050px){.particle-sky canvas{width:47%}}
-@media(max-width:767px){
-  .hero:has(.particle-sky:not(.landscape-active)){padding-bottom:min(82vw,400px)}
-  .particle-sky canvas{width:100%;height:min(73vw,355px);bottom:30px}
-  .particle-sky::before,.particle-sky::after {mask-image:linear-gradient(transparent 37%,black 80%)}
-  .scene-tools{bottom:8px;right:10px}
-  .scene-tools button{min-height:38px;min-width:38px}
+@media (max-width: 420px) {
+  .sync-count { display: block; }
 }
-@media(prefers-reduced-motion:no-preference){
-  .particle-sky {transition:opacity .6s ease}
-  .hero {transition:padding-bottom .6s,background-color .4s,color .3s}
+@media (prefers-reduced-motion: reduce) {
+  .pause-motion { display: none; }
 }
-@media(prefers-reduced-motion:reduce){.scene-tools .pause-motion{display:none}}

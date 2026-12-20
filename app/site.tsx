@@ -8,6 +8,8 @@ import {
   ChartNoAxesColumnIncreasing,
   Search,
   RefreshCw,
+  Pause,
+  Play,
   Sun,
   Moon,
   Plus,
@@ -20,7 +22,7 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
-import ParticleScene from "./particle-scene";
+import { useBackground } from "./particle-scene";
 import NightScene from "./night-scene";
 import catalog from "../data.json";
 const { providers } = catalog;
@@ -190,7 +192,7 @@ export default function Site({ page }: { page: string }) {
           ? "Synced"
           : "Saved data";
   const [ids, setIds] = useState<string[]>([]);
-  const [dark, setDark] = useState(false);
+  const { dark, toggleTheme, paused, toggleMotion } = useBackground();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState(initial);
@@ -207,7 +209,6 @@ export default function Site({ page }: { page: string }) {
               .filter((id) => catalog.plans.some((p) => p.id === id))
               .slice(0, 4),
           );
-        setDark(localStorage.getItem("theme") === "dark");
       } catch {}
       setQ(new URLSearchParams(location.search).get("q") || "");
     }, 0);
@@ -300,7 +301,7 @@ export default function Site({ page }: { page: string }) {
     </form>
   );
   return (
-    <div className={dark ? "shell dark" : "shell"}>
+    <>
       <header>
         <div className="wrap flex items-center justify-between">
           <Brand />
@@ -342,12 +343,7 @@ export default function Site({ page }: { page: string }) {
               title={dark ? "Switch to light mode" : "Switch to dark mode"}
               aria-label="Toggle dark mode"
               aria-pressed={dark}
-              onClick={() => {
-                setDark(!dark);
-                try {
-                  localStorage.setItem("theme", dark ? "light" : "dark");
-                } catch {}
-              }}
+              onClick={toggleTheme}
             >
               <span className="glass-track" aria-hidden="true">
                 <span className="orb">
@@ -405,6 +401,23 @@ export default function Site({ page }: { page: string }) {
               )}
             </span>
             <button
+              className="pause-motion"
+              onClick={toggleMotion}
+              aria-label={
+                paused
+                  ? "Play background animation"
+                  : "Pause background animation"
+              }
+              title={
+                paused
+                  ? "Play background animation"
+                  : "Pause background animation"
+              }
+            >
+              {paused ? <Play size={15} /> : <Pause size={15} />}
+              <span>{paused ? "Play motion" : "Pause motion"}</span>
+            </button>
+            <button
               className="refresh"
               onClick={refresh}
               disabled={busy}
@@ -423,7 +436,6 @@ export default function Site({ page }: { page: string }) {
           <>
             <section className="hero">
               <NightScene />
-              <ParticleScene />
               <div className="eyebrow">
                 <ShieldCheck size={17} /> Free & independent
               </div>
@@ -718,15 +730,23 @@ export default function Site({ page }: { page: string }) {
         <Link href="/about">Sources & disclaimer</Link>
       </footer>
       {ids.length > 0 && !compare && (
-        <div className="comparison-dock" role="group" aria-label="Comparison controls">
+        <div
+          className="comparison-dock"
+          role="group"
+          aria-label="Comparison controls"
+        >
           <Link href="/compare" className="float action">
             Compare {ids.length} / 4 <ArrowRight />
           </Link>
-          <button className="outline" onClick={clearComparison} aria-label="Cancel comparison">
+          <button
+            className="outline"
+            onClick={clearComparison}
+            aria-label="Cancel comparison"
+          >
             <X size={16} aria-hidden="true" /> Cancel
           </button>
         </div>
       )}
-    </div>
+    </>
   );
 }
