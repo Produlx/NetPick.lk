@@ -5,8 +5,8 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 const tau = 2 * Math.PI;
 type Point = [number, number, number, number];
 const palettes = [
-  ["#14675c", "#338cc3", "#b36b11", "#387987", "#d49123"],
-  ["#55b9ff", "#78e9d7", "#ffbc51", "#e4f5ff", "#ffdc91"],
+  ["#005548", "#12659d", "#954c09", "#176375", "#bb710e"],
+  ["#68cdff", "#88ffe4", "#ffbc51", "#e4f5ff", "#ffdc91"],
 ];
 
 // Corresponding samples on each surface give every speck a continuous path.
@@ -119,6 +119,52 @@ function animate(canvas: HTMLCanvasElement) {
     progress = 0,
     visible = true;
 
+  let xGoal = 0,
+    yGoal = 0,
+    mx = 0,
+    my = 0,
+    power = 0,
+    tracking = false;
+  function leave() {
+    tracking = false;
+  }
+  function out(e: PointerEvent) {
+    if (!e.relatedTarget) leave();
+  }
+  function move(e: PointerEvent) {
+    if (
+      e.pointerType !== "mouse" ||
+      reduced.matches ||
+      canvas.dataset.paused === "true"
+    )
+      return leave();
+    xGoal = e.clientX;
+    yGoal = e.clientY;
+    if (!power) {
+      mx = xGoal;
+      my = yGoal;
+    }
+    tracking = true;
+  }
+
+  const radius = 185;
+  function point(x: number, y: number, s: number, alpha: number) {
+    if (power) {
+      const dx = x - mx,
+        dy = y - my;
+      const falloff = 1 - (dx * dx + dy * dy) / (radius * radius);
+      if (falloff > 0) {
+        // Ease to zero at the boundary so points enter and leave continuously.
+        const force = power * falloff * falloff;
+        x += (dx * 0.52 - dy * 0.22) * force;
+        y += (dy * 0.52 + dx * 0.22) * force;
+        s *= 1 + 0.52 * force;
+        alpha += 0.32 * force;
+      }
+    }
+    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.fillRect(x, y, s, s);
+  }
   function draw() {
     const t = elapsed / 1000;
     const phase = (t / 8 + progress) % 3;
@@ -138,14 +184,32 @@ function animate(canvas: HTMLCanvasElement) {
       st = Math.sin(tilt),
       cr = Math.cos(spin),
       sr = Math.sin(spin);
-    const colors = canvas.closest(".dark") ? palettes[1] : palettes[0];
+    const night = !!canvas.closest(".dark");
+    const colors = night ? palettes[1] : palettes[0];
     const mobile = width < 700;
     const size = Math.min(width * 0.19, height * 0.25, 245);
-    const centerX = width * (0.89 + 0.025 * Math.sin(t * 0.19));
-    const centerY = height * (0.67 + 0.07 * Math.sin(t * 0.24 + progress));
+    const shiftX = power * (mx / width - 0.5) * 32,
+      shiftY = power * (my / height - 0.5) * 24;
+    const centerX = shiftX + width * (0.89 + 0.025 * Math.sin(t * 0.19));
+    const centerY =
+      shiftY + height * (0.67 + 0.07 * Math.sin(t * 0.24 + progress));
     ctx.clearRect(0, 0, width, height);
+    if (power) {
+      const light = ctx.createRadialGradient(mx, my, 0, mx, my, radius);
+      light.addColorStop(
+        0,
+        night ? "rgba(79,213,246,.16)" : "rgba(18,139,111,.11)",
+      );
+      light.addColorStop(
+        1,
+        night ? "rgba(79,213,246,0)" : "rgba(18,139,111,0)",
+      );
+      ctx.globalAlpha = power;
+      ctx.fillStyle = light;
+      ctx.fillRect(mx - radius, my - radius, radius * 2, radius * 2);
+    }
     // Sparse points drifting through the open spaces between sections.
-    const dust = mobile ? 140 : 340;
+    const dust = mobile ? 175 : 480;
     for (let i = 0; i < dust; i++) {
       const p = dots[i];
       const x = ((p.phase / tau) * width + t * (1 + p.size) * 2) % width;
@@ -157,10 +221,10 @@ function animate(canvas: HTMLCanvasElement) {
           height) +
           height) %
         height;
-      const s = p.size * 1.45;
-      ctx.globalAlpha = 0.28 + 0.17 * Math.sin(t * 0.9 + p.phase);
+      const s = p.size * 1.95;
+      const brightness = 0.49 + 0.21 * Math.sin(t * 0.9 + p.phase);
       ctx.fillStyle = colors[i % 5];
-      ctx.fillRect(x, y, s, s);
+      point(x, y, s, brightness);
     }
     const count = mobile ? 2400 : 5200;
     for (let i = 0; i < count; i++) {
@@ -181,24 +245,24 @@ function animate(canvas: HTMLCanvasElement) {
         centerY +
         (dy * cr + dx * sr) * scale * size +
         Math.sin(t * 0.85) * size * 0.046;
-      const s = p.size * scale * (mobile ? 1 : 1.42);
+      const s = p.size * scale * (mobile ? 1.13 : 1.65);
       ctx.fillStyle = colors[mix > i / count ? b[3] : a[3]];
-      ctx.globalAlpha = Math.min(
+      const alpha = Math.min(
         1,
-        Math.max(
-          0.12,
-          0.62 + depth * 0.25 + 0.12 * Math.sin(p.phase + t * 1.7),
-        ),
+        Math.max(0.12, 0.7 + depth * 0.25 + 0.12 * Math.sin(p.phase + t * 1.7)),
       );
-      ctx.fillRect(px, py, s, s);
+      point(px, py, s, alpha);
       if (i % 2 === 0) {
         // A smaller, counter-rotating echo along the opposite margin.
-        const lx = width * 0.075 + (dx * cr + dy * sr) * size * 0.73 * scale;
+        const lx =
+          shiftX * 0.7 +
+          width * 0.075 +
+          (dx * cr + dy * sr) * size * 0.73 * scale;
         const ly =
+          shiftY * 0.7 +
           height * (0.36 + 0.06 * Math.sin(t * 0.28 - progress)) +
           (dy * cr - dx * sr) * size * 0.73 * scale;
-        ctx.globalAlpha *= 0.77;
-        ctx.fillRect(lx, ly, s * 0.93, s * 0.93);
+        point(lx, ly, s * 0.93, alpha * 0.84);
       }
     }
     ctx.globalAlpha = 1;
@@ -206,7 +270,13 @@ function animate(canvas: HTMLCanvasElement) {
   function tick(now: number) {
     if (!previous) previous = now - 34;
     if (now - previous >= 32) {
-      elapsed += Math.min(64, now - previous);
+      const dt = Math.min(64, now - previous);
+      elapsed += dt;
+      const ease = 1 - Math.exp(-dt / 110);
+      mx += (xGoal - mx) * ease;
+      my += (yGoal - my) * ease;
+      power += ((tracking ? 1 : 0) - power) * (1 - Math.exp(-dt / 200));
+      if (!tracking && power < 0.002) power = 0;
       previous = now;
       const target = (Math.max(0, window.scrollY) / Math.max(1, height)) * 0.62;
       progress += (target - progress) * 0.13;
@@ -217,6 +287,15 @@ function animate(canvas: HTMLCanvasElement) {
   function resume() {
     cancelAnimationFrame(frame);
     previous = 0;
+    if (
+      document.hidden ||
+      !visible ||
+      reduced.matches ||
+      canvas.dataset.paused === "true"
+    ) {
+      leave();
+      power = 0;
+    }
     if (document.hidden || !visible) return;
     if (reduced.matches) {
       elapsed = progress = 0;
@@ -246,12 +325,18 @@ function animate(canvas: HTMLCanvasElement) {
     attributes: true,
     attributeFilter: ["class"],
   });
+  window.addEventListener("pointermove", move, { passive: true });
+  window.addEventListener("pointerout", out);
+  window.addEventListener("blur", leave);
   resize.observe(canvas);
   observer.observe(canvas);
   reduced.addEventListener("change", resume);
   document.addEventListener("visibilitychange", resume);
   return () => {
     cancelAnimationFrame(frame);
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerout", out);
+    window.removeEventListener("blur", leave);
     pause.disconnect();
     resize.disconnect();
     observer.disconnect();
