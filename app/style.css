@@ -687,3 +687,8 @@ footer.wrap {
   0%, 100% { opacity: .32; transform: scale(.74); }
   48% { opacity: 1; transform: scale(1.18); }
 }
+
+/* Embedded SVG images may ignore the page’s motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .hero { background-image: url(/hills-still.svg); }
+}
