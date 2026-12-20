@@ -86,17 +86,25 @@ function animate(canvas: HTMLCanvasElement) {
     ctx.fillRect(x, y, s, s);
   }
   function draw() {
+    if (!width || !height) return;
     const t = elapsed / 1000;
     const mobile = width < 740;
     const travel = 1 - Math.exp(-progress * 2);
     const R = mobile
       ? Math.min(width * 0.58, 290)
       : Math.min(width * 0.29, 420);
-    const cx = width * (mobile ? 0.69 : 0.79) + power * (mx / width - 0.5) * 18;
+    // Bring the globe behind the grid without sending its horizon off small screens.
+    const startX = mobile ? 0.69 : 0.79;
+    const cx =
+      width * (startX + (0.54 - startX) * travel) +
+      power * (mx / width - 0.5) * 18;
     const cy =
-      (mobile ? 440 : 180) +
+      (mobile ? 440 : 180) * (1 - travel) +
+      (mobile
+        ? Math.max(32, height * 0.63 - R)
+        : Math.min(height * 0.35, 260)) *
+        travel +
       R +
-      travel * height * 0.34 +
       power * (my / height - 0.5) * 12;
     ctx.clearRect(0, 0, width, height);
     ctx.globalAlpha = 1;
@@ -160,7 +168,7 @@ function animate(canvas: HTMLCanvasElement) {
         }
       }
     }
-    ctx.globalAlpha = 0.38;
+    ctx.globalAlpha = 0.38 + travel * 0.22;
     ctx.strokeStyle = "#73e6ff";
     ctx.lineWidth = 0.8;
     ctx.stroke();

@@ -662,14 +662,30 @@ nav a[aria-current]::after, nav a:hover::after { transform: scaleX(1); }
   display:block;
   width:100%;
   height:100%;
-  mask-image:linear-gradient(90deg,#0006,#0006 36%,black 61%),linear-gradient(black 0 56%,#0005 73%);
+  mask-image:linear-gradient(90deg,#0009,#000a 36%,black 61%),linear-gradient(black 0 56%,#000c 78%);
   mask-composite:intersect;
 }
 .heading, h1, .eyebrow, .hero p { text-shadow:0 2px 9px #020914; }
-article, .panel, .networks a { background: #091d30f5; }
+.panel, .networks a { background: #091d30f5; }
+article {
+  --mute: #d2e5f4;
+  --green: #83edff;
+  background: linear-gradient(140deg, #12314aba, #05172ac9 62%, #081d32af);
+  border-color: #91daff45;
+  box-shadow: inset 0 1px 0 #d8f9ff14, 0 10px 28px #000b182e;
+  -webkit-backdrop-filter: blur(1.5px) saturate(115%);
+  backdrop-filter: blur(1.5px) saturate(115%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  article {
+    background: var(--paper);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 .action,.compare b { color:#021522; }
 @media(max-width:767px){
- .particle-sky canvas {mask-image:linear-gradient(#0005 0 42%,black 56%,#0006 76%);}
+ .particle-sky canvas {mask-image:linear-gradient(#0009 0 36%,black 56%,#000d 76%);}
 }
 .pause-motion {
   display: inline-flex;
@@ -687,7 +703,7 @@ article, .panel, .networks a { background: #091d30f5; }
   .pause-motion { min-height: 44px; min-width: 40px; }
   .pause-motion span { display: none; }
   .sync-info { margin-right: auto; }
-  .particle-sky canvas { opacity: .75; }
+  .particle-sky canvas { opacity: .94; }
 }
 @media (max-width: 420px) {
   .sync-count { display: block; }
