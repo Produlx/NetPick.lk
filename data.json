@@ -45,7 +45,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-265",
@@ -60,7 +61,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-385",
@@ -75,7 +77,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-515",
@@ -90,7 +93,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-915",
@@ -105,7 +109,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-1145",
@@ -120,7 +125,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-1545",
@@ -135,7 +141,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 1
+      "pick": 1,
+      "night": null
     },
     {
       "id": "dialog-1995",
@@ -150,7 +157,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-2495",
@@ -165,7 +173,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-2795",
@@ -180,7 +189,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-3795",
@@ -195,7 +205,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-5495",
@@ -210,7 +221,8 @@
       "terms": "Prepaid. Excess usage costs Rs. 0.30 per MB plus tax.",
       "source": "https://dialog.lk/mobile-broadband/prepaid/plan",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-999",
@@ -225,7 +237,8 @@
       "terms": "One-time add-on for prepaid home Wi-Fi. Requires an existing connection.",
       "source": "https://dialog.lk/home-broadband/prepaid/plan?language=en",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "dialog-1499",
@@ -240,7 +253,8 @@
       "terms": "One-time add-on for prepaid home Wi-Fi. Requires an existing connection.",
       "source": "https://dialog.lk/home-broadband/prepaid/plan?language=en",
       "verified": "2026-12-20",
-      "pick": 5
+      "pick": 5,
+      "night": null
     },
     {
       "id": "slt-5900",
@@ -255,7 +269,8 @@
       "terms": "Unlimited calls included. Listed startup fee Rs. 0. Confirm separate line, installation, equipment and fair use terms.",
       "source": "https://slt.lk/en/broadband/packages",
       "verified": "2026-12-20",
-      "pick": 2
+      "pick": 2,
+      "night": null
     },
     {
       "id": "slt-9900",
@@ -270,7 +285,8 @@
       "terms": "Unlimited calls included. Listed startup fee Rs. 0. Confirm separate line, installation, equipment and fair use terms.",
       "source": "https://slt.lk/en/broadband/packages",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-79",
@@ -285,7 +301,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-119",
@@ -300,7 +317,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-159",
@@ -315,7 +333,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-285",
@@ -330,7 +349,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-405",
@@ -345,7 +365,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "hutch-715",
@@ -360,7 +381,8 @@
       "terms": "Reload the exact price for 3G or 4G anytime data.",
       "source": "https://hutch.lk/any-time-plans/",
       "verified": "2026-12-20",
-      "pick": 3
+      "pick": 3,
+      "night": null
     },
     {
       "id": "airtel-988",
@@ -375,7 +397,8 @@
       "terms": "New prepaid connection with unlimited local calls and 1,000 local texts. Only additional anytime GB counted. Check app limits.",
       "source": "https://www.airtel.lk/get-prepaid-connection/",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
     },
     {
       "id": "airtel-1188",
@@ -390,7 +413,8 @@
       "terms": "New prepaid connection with unlimited local calls and 1,000 local texts. Only additional anytime GB counted. Check app limits.",
       "source": "https://www.airtel.lk/get-prepaid-connection/",
       "verified": "2026-12-20",
-      "pick": 4
+      "pick": 4,
+      "night": null
     },
     {
       "id": "starlink-residential-lite",
@@ -405,7 +429,8 @@
       "terms": "Speeds vary with congestion. Lite has lower priority at peak times and limited availability. Check monthly rental, equipment, shipping and installation separately at your address.",
       "source": "https://starlink.com/en-lk/residential",
       "verified": "2026-12-20",
-      "pick": 6
+      "pick": 6,
+      "night": null
     },
     {
       "id": "starlink-residential",
@@ -420,7 +445,88 @@
       "terms": "Speeds vary with congestion. Lite has lower priority at peak times and limited availability. Check monthly rental, equipment, shipping and installation separately at your address.",
       "source": "https://starlink.com/en-lk/residential",
       "verified": "2026-12-20",
-      "pick": 0
+      "pick": 0,
+      "night": null
+    },
+    {
+      "id": "hutch-1021",
+      "provider": "hutch",
+      "name": "Anytime 15.75GB",
+      "type": "Mobile data",
+      "price": 1021,
+      "gb": 15.75,
+      "days": 30,
+      "speed": null,
+      "tax": "Confirm taxes",
+      "terms": "Reload the exact price for 3G or 4G anytime data.",
+      "source": "https://hutch.lk/any-time-plans/",
+      "verified": "2026-12-20",
+      "pick": 0,
+      "night": null
+    },
+    {
+      "id": "hutch-1228",
+      "provider": "hutch",
+      "name": "Anytime 21GB",
+      "type": "Mobile data",
+      "price": 1228,
+      "gb": 21,
+      "days": 30,
+      "speed": null,
+      "tax": "Confirm taxes",
+      "terms": "Reload the exact price for 3G or 4G anytime data.",
+      "source": "https://hutch.lk/any-time-plans/",
+      "verified": "2026-12-20",
+      "pick": 0,
+      "night": null
+    },
+    {
+      "id": "slt-1290",
+      "provider": "slt",
+      "name": "HBB Anytime 50GB",
+      "type": "Home broadband",
+      "price": 1290,
+      "gb": 50,
+      "days": null,
+      "speed": null,
+      "tax": "Plus tax",
+      "terms": "4G home broadband. Startup fee Rs. 1290 in addition to monthly rental. Confirm equipment and installation charges.",
+      "source": "https://slt.lk/en/broadband/packages",
+      "verified": "2026-12-20",
+      "pick": 0,
+      "night": "Free midnight–7 am"
+    },
+    {
+      "id": "slt-1890",
+      "provider": "slt",
+      "name": "HBB Anytime 85GB",
+      "type": "Home broadband",
+      "price": 1890,
+      "gb": 85,
+      "days": null,
+      "speed": null,
+      "tax": "Plus tax",
+      "terms": "4G home broadband. Startup fee Rs. 1890 in addition to monthly rental. Confirm equipment and installation charges.",
+      "source": "https://slt.lk/en/broadband/packages",
+      "verified": "2026-12-20",
+      "pick": 0,
+      "night": "Free midnight–7 am"
+    },
+    {
+      "id": "slt-19900",
+      "provider": "slt",
+      "name": "Unlimited Pro",
+      "type": "Fibre",
+      "price": 19900,
+      "gb": null,
+      "days": null,
+      "speed": "500 / 200 Mbps",
+      "tax": "Plus tax",
+      "terms": "Unlimited calls included. Listed startup fee Rs. 0. Confirm separate line, installation, equipment and fair use terms.",
+      "source": "https://slt.lk/en/broadband/packages",
+      "verified": "2026-12-20",
+      "pick": 0,
+      "night": null
     }
   ]
 }
