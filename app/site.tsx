@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   ChartNoAxesColumnIncreasing,
   Search,
+  RefreshCw,
   Sun,
   Moon,
   Plus,
@@ -21,9 +22,9 @@ import {
 } from "lucide-react";
 import NightScene from "./night-scene";
 import catalog from "../data.json";
-const { plans, providers } = catalog;
+const { providers } = catalog;
 
-type Plan = (typeof plans)[number];
+type Plan = (typeof catalog.plans)[number];
 const provider = (p: Plan) => providers.find((v) => v.id === p.provider)!;
 const unit = (p: Plan) => (p.gb && p.price ? p.price / p.gb : Infinity);
 const price = (p: Plan) =>
@@ -99,6 +100,74 @@ function Official({ p }: { p: Plan }) {
     </a>
   );
 }
+type Snapshot = { offers: Plan[]; checkedAt: string };
+let recent: Snapshot | undefined;
+const clock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Colombo",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+function useCatalogue() {
+  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const controller = useRef<AbortController | null>(null);
+  const refresh = useCallback(async () => {
+    if (controller.current) return;
+    const request = new AbortController();
+    controller.current = request;
+    setBusy(true);
+    const deadline = setTimeout(() => request.abort(), 12000);
+    try {
+      const res = await fetch("/api/catalog", {
+        cache: "no-store",
+        signal: request.signal,
+      });
+      if (!res.ok) throw Error();
+      const data: Snapshot = await res.json();
+      if (!data.offers?.length || !Number.isFinite(Date.parse(data.checkedAt)))
+        throw Error();
+      if (controller.current === request) {
+        recent = data;
+        setSnapshot(data);
+        setFailed(false);
+      }
+    } catch {
+      if (controller.current === request) setFailed(true);
+    } finally {
+      clearTimeout(deadline);
+      if (controller.current === request) {
+        controller.current = null;
+        setBusy(false);
+      }
+    }
+  }, []);
+  useEffect(() => {
+    if (location.protocol === "file:") return;
+    const check = () => {
+      if (!document.hidden) void refresh();
+    };
+    const start = setTimeout(() => {
+      if (recent) setSnapshot(recent);
+      check();
+    }, 0);
+    const tick = setInterval(check, 60000);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("online", check);
+    return () => {
+      controller.current?.abort();
+      controller.current = null;
+      clearTimeout(start);
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("online", check);
+    };
+  }, [refresh]);
+  return { snapshot, busy, failed, refresh };
+}
 const initial = {
   network: "",
   type: "",
@@ -108,6 +177,17 @@ const initial = {
   sort: "",
 };
 export default function Site({ page }: { page: string }) {
+  const { snapshot, busy, failed, refresh } = useCatalogue();
+  const live = new Map(snapshot?.offers.map((p) => [p.id, p]));
+  const plans = catalog.plans.map((p) => live.get(p.id) ?? p);
+  const freshness = (p: Plan) =>
+    p.price === null
+      ? "Address quote"
+      : failed
+        ? "Saved data"
+        : live.has(p.id)
+          ? "Synced"
+          : "Saved data";
   const [ids, setIds] = useState<string[]>([]);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
@@ -123,7 +203,7 @@ export default function Site({ page }: { page: string }) {
         if (Array.isArray(stored))
           setIds(
             [...new Set<string>(stored)]
-              .filter((id) => plans.some((p) => p.id === id))
+              .filter((id) => catalog.plans.some((p) => p.id === id))
               .slice(0, 4),
           );
         setDark(localStorage.getItem("theme") === "dark");
@@ -220,7 +300,28 @@ export default function Site({ page }: { page: string }) {
           <nav className={open ? "opened" : ""}>
             {nav.map(([route, label]) => (
               <Link
-                aria-current={page === route ? "page" : undefined}
+                aria-current={
+                  page === route || (route === "providers" && current)
+                    ? "page"
+                    : undefined
+                }
+                onClick={(event) => {
+                  setOpen(false);
+                  if (
+                    page === route &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ) {
+                    document.querySelector("main")?.animate(
+                      [
+                        { opacity: 0.65, transform: "translateY(8px)" },
+                        { opacity: 1, transform: "none" },
+                      ],
+                      { duration: 330, easing: "ease-out" },
+                    );
+                  }
+                }}
                 key={route}
                 href={"/" + route}
               >
@@ -267,8 +368,50 @@ export default function Site({ page }: { page: string }) {
             </button>
           </div>
         </div>
+        <div className="sync-strip">
+          <div className="wrap sync-inner">
+            <span
+              className={failed ? "sync-info stale" : "sync-info"}
+              role="status"
+            >
+              {failed ? "Check failed · " : ""}
+              {snapshot ? (
+                <>
+                  Last updated{" "}
+                  <time dateTime={snapshot.checkedAt}>
+                    {clock.format(new Date(snapshot.checkedAt))} SLST
+                  </time>
+                </>
+              ) : failed ? (
+                "Saved data"
+              ) : busy ? (
+                "Checking providers…"
+              ) : (
+                "Saved catalogue"
+              )}
+              {snapshot && !failed && (
+                <span className="sync-count">
+                  {" "}
+                  · {live.size}/
+                  {catalog.plans.filter((p) => p.price !== null).length} synced
+                </span>
+              )}
+            </span>
+            <button
+              className="refresh"
+              onClick={refresh}
+              disabled={busy}
+              aria-label="Refresh package details"
+              aria-busy={busy}
+              title="Check official package pages. Times are in Sri Lanka time."
+            >
+              <RefreshCw size={15} aria-hidden="true" />
+              <span>{busy ? "Checking" : "Refresh"}</span>
+            </button>
+          </div>
+        </div>
       </header>
-      <main className="wrap">
+      <main key={page} className="wrap page-enter">
         {home && (
           <>
             <section className="hero">
@@ -332,6 +475,20 @@ export default function Site({ page }: { page: string }) {
                 charges. Unknown prices sort last. Unlimited plans rank first by
                 volume.
               </p>
+              <h2>How updates work</h2>
+              <p>
+                While this page is open, we check published offers every minute.
+                Refresh requests the latest check. Requests within 15 seconds
+                may share a result. Last updated is the last successful sync in
+                Sri Lanka time, not the date a provider changed its prices.
+              </p>
+              <p>
+                Synced plans use matched prices, anytime data and validity from
+                official pages, including fibre speeds and SLT startup fees
+                where listed. Other conditions and the selection of plans are
+                reviewed manually. Unmatched plans show saved details. Starlink
+                requires an address quote.
+              </p>
               <h2>Official sources</h2>
               {[...new Set(plans.map((p) => p.source))].map((url) => {
                 const p = plans.find((v) => v.source === url)!;
@@ -340,7 +497,7 @@ export default function Site({ page }: { page: string }) {
                     <a href={url}>
                       {provider(p).name} · {p.type} <ArrowUpRight />
                     </a>{" "}
-                    · Checked {verified(p)}
+                    · Reviewed {verified(p)}
                   </p>
                 );
               })}
@@ -386,7 +543,9 @@ export default function Site({ page }: { page: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map(([label, get]) => (
+                    {(
+                      [...rows, ["Source status", freshness]] as typeof rows
+                    ).map(([label, get]) => (
                       <tr key={label}>
                         <th scope="row">{label}</th>
                         {selected.map((p) => (
@@ -529,7 +688,9 @@ export default function Site({ page }: { page: string }) {
                         </p>
                       ))}
                     </details>
-                    <small>Verified {verified(p)}</small>
+                    <small>
+                      {freshness(p)} · Reviewed {verified(p)}
+                    </small>
                   </article>
                 );
               })}
