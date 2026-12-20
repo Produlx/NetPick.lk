@@ -1,0 +1,292 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Mountain, Orbit, Pause, Play } from "lucide-react";
+
+const tau = 2 * Math.PI;
+type Point = [number, number, number, number];
+const palettes = [
+  ["#14675c", "#338cc3", "#b36b11", "#387987", "#d49123"],
+  ["#55b9ff", "#78e9d7", "#ffbc51", "#e4f5ff", "#ffdc91"],
+];
+
+// Corresponding samples on each surface give every speck a continuous path.
+function geometry(count: number) {
+  let seed = 9321;
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const jitter = () => random() + random() + random() - 1.5;
+  return Array.from({ length: count }, () => {
+    const u = random(),
+      v = random(),
+      angle = tau * u,
+      y = 2 * v - 1;
+    const r = Math.sqrt(1 - y * y),
+      side = random() < 0.5 ? -1 : 1;
+    const shade = random();
+    let planet: Point;
+    if (random() < 0.65) {
+      const lon = angle + Math.sin(y * 10) * 0.24;
+      const band =
+        Math.sin(lon * 4 + y * 6) +
+        Math.cos(lon * 3 - y * 11) +
+        Math.sin(y * 21);
+      planet = [
+        r * Math.cos(lon),
+        y,
+        r * Math.sin(lon),
+        band > 0.9 ? 2 : band > -0.6 ? 0 : 1,
+      ];
+    } else {
+      const ring = 1.28 + random() * 0.58;
+      planet = [
+        ring * Math.cos(angle),
+        jitter() * 0.04,
+        ring * Math.sin(angle),
+        ring > 1.66 ? 1 : shade < 0.75 ? 2 : 4,
+      ];
+    }
+    let satellite: Point;
+    const part = random();
+    if (part < 0.48) {
+      // Paired solar panels with bright bus bars.
+      satellite = [
+        side * (0.56 + 1.2 * u),
+        y * 0.46,
+        jitter() * 0.025,
+        (u * 5) % 1 < 0.09 || (v * 4) % 1 < 0.07 ? 3 : 0,
+      ];
+    } else if (part < 0.76) {
+      const a = (Math.floor(random() * 4) * Math.PI) / 2;
+      satellite = [
+        0.42 * Math.cos(a) + y * 0.42 * Math.sin(a),
+        u * 1.08 - 0.42,
+        0.42 * Math.sin(a) - y * 0.42 * Math.cos(a),
+        shade < 0.65 ? 2 : 4,
+      ];
+    } else if (part < 0.94) {
+      const radius = Math.sqrt(v) * 0.65;
+      satellite = [
+        radius * Math.cos(angle),
+        -0.48 - radius * radius * 0.72,
+        radius * Math.sin(angle),
+        shade < 0.65 ? 3 : 1,
+      ];
+    } else {
+      satellite = [
+        jitter() * 0.05,
+        -0.52 - u * 0.68,
+        jitter() * 0.05,
+        u > 0.9 ? 2 : 3,
+      ];
+    }
+    const arc = random();
+    const radius = (arc < 0.4 ? 1.76 : arc < 0.71 ? 1.24 : 0.73) + y * 0.105;
+    const theta = (u - 0.5) * 1.84;
+    const wifi: Point =
+      arc > 0.91
+        ? [
+            0.22 * r * Math.cos(angle),
+            0.88 + y * 0.22,
+            0.22 * r * Math.sin(angle),
+            2,
+          ]
+        : [
+            radius * Math.sin(theta),
+            0.88 - radius * Math.cos(theta),
+            jitter() * 0.17,
+            arc < 0.4 ? 0 : arc < 0.71 ? 1 : 2,
+          ];
+    return {
+      forms: [planet, satellite, wifi],
+      noise: [jitter(), jitter(), jitter()],
+      phase: random() * tau,
+      size: 0.65 + random() * 0.95,
+    };
+  });
+}
+
+function animate(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const ctx = context;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const dots = geometry(6000);
+  let width = 0,
+    height = 0,
+    frame = 0,
+    elapsed = 0,
+    previous = 0,
+    progress = 0,
+    visible = true;
+  const hero = canvas.closest("section")!;
+  function draw() {
+    const t = elapsed / 1000;
+    const phase = (t / 8 + progress) % 3;
+    const stage = Math.floor(phase),
+      next = (stage + 1) % 3;
+    const f = Math.max(0, Math.min(1, (phase - stage - 0.65) / 0.35));
+    const mix = f * f * (3 - 2 * f),
+      scatter = Math.sin(Math.PI * mix);
+    const yaw = 0.52 * Math.sin(t * 0.58) + 0.24,
+      tilt = 0.32 + 0.13 * Math.sin(t * 0.45);
+    const roll = [-0.36, -0.52, 0, -0.36];
+    const spin =
+      roll[stage] * (1 - mix) + roll[next] * mix + 0.075 * Math.sin(t * 0.7);
+    const cy = Math.cos(yaw),
+      sy = Math.sin(yaw),
+      ct = Math.cos(tilt),
+      st = Math.sin(tilt),
+      cr = Math.cos(spin),
+      sr = Math.sin(spin);
+    const colors = canvas.closest(".dark") ? palettes[1] : palettes[0];
+    const size = Math.min(width / 4.35, height / 3.48);
+    ctx.clearRect(0, 0, width, height);
+    const count = width < 410 ? 3000 : dots.length;
+    for (let i = 0; i < count; i++) {
+      const p = dots[i],
+        a = p.forms[stage],
+        b = p.forms[next];
+      const drift = 0.015 + scatter * 0.46;
+      const x = a[0] + (b[0] - a[0]) * mix + p.noise[0] * drift;
+      const y = a[1] + (b[1] - a[1]) * mix + p.noise[1] * drift;
+      const z = a[2] + (b[2] - a[2]) * mix + p.noise[2] * drift;
+      const dx = x * cy - z * sy,
+        dz = x * sy + z * cy,
+        dy = y * ct - dz * st,
+        depth = y * st + dz * ct;
+      const scale = 6 / (6 - depth);
+      const px = width * 0.5 + (dx * cr - dy * sr) * scale * size;
+      const py =
+        height * 0.47 +
+        (dy * cr + dx * sr) * scale * size +
+        Math.sin(t * 0.85) * size * 0.046;
+      const s = p.size * scale * (width < 410 ? 0.83 : 1);
+      ctx.fillStyle = colors[mix > i / count ? b[3] : a[3]];
+      ctx.globalAlpha = Math.min(
+        1,
+        Math.max(
+          0.12,
+          0.62 + depth * 0.25 + 0.12 * Math.sin(p.phase + t * 1.7),
+        ),
+      );
+      ctx.fillRect(px, py, s, s);
+    }
+    ctx.globalAlpha = 1;
+  }
+  function tick(now: number) {
+    if (!previous) previous = now - 34;
+    if (now - previous >= 32) {
+      elapsed += Math.min(64, now - previous);
+      previous = now;
+      const target = Math.max(
+        0,
+        Math.min(
+          1.9,
+          ((145 - hero.getBoundingClientRect().top) / height) * 2.1,
+        ),
+      );
+      progress += (target - progress) * 0.13;
+      draw();
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function resume() {
+    cancelAnimationFrame(frame);
+    previous = 0;
+    if (document.hidden || !visible) return;
+    if (reduced.matches) {
+      elapsed = progress = 0;
+      draw();
+    } else if (canvas.dataset.paused === "true") draw();
+    else frame = requestAnimationFrame(tick);
+  }
+  const pause = new MutationObserver(resume);
+  pause.observe(canvas, { attributes: true, attributeFilter: ["data-paused"] });
+  const resize = new ResizeObserver(() => {
+    width = canvas.clientWidth;
+    height = canvas.clientHeight;
+    const dpr = Math.min(devicePixelRatio, 1.75);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    resume();
+  });
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    resume();
+  });
+  const theme = new MutationObserver(() => {
+    if (reduced.matches || canvas.dataset.paused === "true") draw();
+  });
+  theme.observe(canvas.closest(".shell")!, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  resize.observe(canvas);
+  observer.observe(canvas);
+  reduced.addEventListener("change", resume);
+  document.addEventListener("visibilitychange", resume);
+  return () => {
+    cancelAnimationFrame(frame);
+    pause.disconnect();
+    resize.disconnect();
+    observer.disconnect();
+    theme.disconnect();
+    reduced.removeEventListener("change", resume);
+    document.removeEventListener("visibilitychange", resume);
+  };
+}
+
+export default function ParticleScene() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [landscape, setLandscape] = useState(false);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      try {
+        setLandscape(localStorage.getItem("scene") === "landscape");
+      } catch {}
+    }, 0);
+    return () => clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    if (ref.current && !landscape) return animate(ref.current);
+  }, [landscape]);
+  return (
+    <>
+      <div
+        className={"particle-sky" + (landscape ? " landscape-active" : "")}
+        aria-hidden="true"
+      >
+        <canvas ref={ref} data-paused={paused} />
+      </div>
+      <div className="scene-tools">
+        {!landscape && (
+          <button
+            className="pause-motion"
+            aria-label={paused ? "Play animation" : "Pause animation"}
+            onClick={() => setPaused(!paused)}
+          >
+            {paused ? <Play size={15} /> : <Pause size={15} />}
+          </button>
+        )}
+        <button
+          onClick={() => {
+            setPaused(false);
+            setLandscape(!landscape);
+            try {
+              localStorage.setItem(
+                "scene",
+                landscape ? "particles" : "landscape",
+              );
+            } catch {}
+          }}
+        >
+          {landscape ? <Orbit size={16} /> : <Mountain size={16} />}
+          {landscape ? "Particles" : "Landscape"}
+        </button>
+      </div>
+    </>
+  );
+}
