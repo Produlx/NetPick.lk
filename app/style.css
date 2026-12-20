@@ -360,6 +360,23 @@ tr th:first-child {
   min-width: 108px;
 }
 footer.wrap {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+}
+footer.wrap > a:last-child { justify-self: end; }
+.footer-credit {
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+  text-shadow: 0 1px 4px #020914;
+}
+.footer-credit strong { color: var(--green); }
+@media (max-width: 800px) {
+  footer.wrap { grid-template-columns: 1fr; justify-items: center; }
+  footer.wrap > a:last-child { justify-self: center; }
+}
+footer.wrap {
   margin-top: 52px;
   border-top: 1px solid var(--line);
   padding: 26px 0;

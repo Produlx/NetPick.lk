@@ -707,8 +707,13 @@ export default function Site({ page }: { page: string }) {
           </>
         )}
       </main>
-      <footer className="wrap flex justify-between flex-wrap gap-3">
+      <footer className="wrap">
         <Brand />
+        <small className="footer-credit">
+          Developed by <strong>Dulsath Withanage</strong>
+          <br />© {new Date().getFullYear()} DataCompare.lk. All rights
+          reserved.
+        </small>
         <Link href="/about">Sources & disclaimer</Link>
       </footer>
       {ids.length > 0 && !compare && (
