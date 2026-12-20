@@ -31,12 +31,13 @@ The catalogue tests use the Node test runner. GitHub Actions runs checks on push
 - Check ascending price and unit cost, descending volume, tax labels and the address-only price state.
 - Select four offers across providers, verify the fifth is disabled, reload Compare and remove an item.
 - Open each provider page, expand details, check the official order links and navigate with the keyboard.
-- Check light and dark mode, the collapsed menu, the horizontally scrolling comparison table, /about and /sitemap.xml.
+- Check the rotating globe and pause control, the collapsed menu, the horizontally scrolling comparison table, /about and /sitemap.xml.
 
 ## Project map
 
 - app/[[...path]]/page.tsx generates the home, directory, compare, provider and information routes and their metadata. Unknown paths return 404.
-- app/site.tsx handles rendering, search, filters, sorting, comparison and theme. The comparison stores up to four stable IDs in localStorage. Theme is stored separately. Clearing browser data clears both.
+- app/site.tsx handles rendering, search, filters, sorting and comparison. The comparison stores up to four stable IDs in localStorage. The animation preference is stored separately. Clearing browser data clears both.
+- app/particle-scene.tsx projects a rotating Earth behind the site. app/coastlines.json contains public-domain [Natural Earth land](https://www.naturalearthdata.com/downloads/110m-physical-vectors/110m-land/) sampled as longitude intervals at one-degree latitude spacing. The canvas respects reduced motion.
 - app/style.css contains the responsive theme and Tailwind import. Artwork lives in public. Provider marks are simplified SVG recreations. Review brand guidelines before release.
 - app/sitemap.ts builds the route inventory. Set SITE_URL to your canonical HTTPS origin without a trailing slash. Otherwise it uses VERCEL_PROJECT_PRODUCTION_URL and then datacompare.lk.
 - data.json is the sole catalogue. Changes take effect on rebuild. A future server-side loader can validate and return the same structure from a database.

@@ -10,8 +10,6 @@ import {
   RefreshCw,
   Pause,
   Play,
-  Sun,
-  Moon,
   Plus,
   Check,
   CalendarDays,
@@ -23,7 +21,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useBackground } from "./particle-scene";
-import NightScene from "./night-scene";
+
 import catalog from "../data.json";
 const { providers } = catalog;
 
@@ -192,7 +190,7 @@ export default function Site({ page }: { page: string }) {
           ? "Synced"
           : "Saved data";
   const [ids, setIds] = useState<string[]>([]);
-  const { dark, toggleTheme, paused, toggleMotion } = useBackground();
+  const { paused, toggleMotion } = useBackground();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState(initial);
@@ -338,20 +336,6 @@ export default function Site({ page }: { page: string }) {
             ))}
           </nav>
           <div className="header-actions flex items-center gap-3">
-            <button
-              className="theme-switch"
-              title={dark ? "Switch to light mode" : "Switch to dark mode"}
-              aria-label="Toggle dark mode"
-              aria-pressed={dark}
-              onClick={toggleTheme}
-            >
-              <span className="glass-track" aria-hidden="true">
-                <span className="orb">
-                  <Sun size={14} />
-                  <Moon size={14} />
-                </span>
-              </span>
-            </button>
             <Link
               className="compare"
               href="/compare"
@@ -435,7 +419,6 @@ export default function Site({ page }: { page: string }) {
         {home && (
           <>
             <section className="hero">
-              <NightScene />
               <div className="eyebrow">
                 <ShieldCheck size={17} /> Free & independent
               </div>
@@ -483,8 +466,7 @@ export default function Site({ page }: { page: string }) {
               <h2>Choose with confidence</h2>
               <p>
                 We help people in Sri Lanka compare internet packages for free.
-                No account is required. Your comparison and theme stay in this
-                browser.
+                No account is required. Your comparison stays in this browser.
               </p>
               <h2>How we compare</h2>
               <p>

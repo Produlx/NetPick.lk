@@ -2,115 +2,35 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
+import coastlines from "./coastlines.json";
 const tau = 2 * Math.PI;
-type Point = [number, number, number, number];
-const palettes = [
-  ["#005548", "#12659d", "#954c09", "#176375", "#bb710e"],
-  ["#68cdff", "#88ffe4", "#ffbc51", "#e4f5ff", "#ffdc91"],
-];
-
-// Corresponding samples on each surface give every speck a continuous path.
-function geometry(count: number) {
-  let seed = 9321;
-  const random = () =>
-    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const jitter = () => random() + random() + random() - 1.5;
-  return Array.from({ length: count }, () => {
-    const u = random(),
-      v = random(),
-      angle = tau * u,
-      y = 2 * v - 1;
-    const r = Math.sqrt(1 - y * y),
-      side = random() < 0.5 ? -1 : 1;
-    const shade = random();
-    let planet: Point;
-    if (random() < 0.65) {
-      const lon = angle + Math.sin(y * 10) * 0.24;
-      const band =
-        Math.sin(lon * 4 + y * 6) +
-        Math.cos(lon * 3 - y * 11) +
-        Math.sin(y * 21);
-      planet = [
-        r * Math.cos(lon),
-        y,
-        r * Math.sin(lon),
-        band > 0.9 ? 2 : band > -0.6 ? 0 : 1,
-      ];
-    } else {
-      const ring = 1.28 + random() * 0.58;
-      planet = [
-        ring * Math.cos(angle),
-        jitter() * 0.04,
-        ring * Math.sin(angle),
-        ring > 1.66 ? 1 : shade < 0.75 ? 2 : 4,
-      ];
+// Natural Earth 1:110m land, sampled at half-degree latitude centers.
+// Each pair bounds a strip of land in tenths of a degree longitude.
+function geometry() {
+  const land = [];
+  for (const [row, edges] of coastlines.entries()) {
+    const lat = ((row - 89.5) * tau) / 360,
+      r = Math.cos(lat);
+    const n = Math.round(360 * r);
+    for (let i = 0; i < n; i++) {
+      const lon = (i / n) * 3600 - 1800;
+      if (edges.filter((e) => e < lon).length % 2) {
+        land.push({
+          x: r * Math.sin((lon * tau) / 3600),
+          y: -Math.sin(lat),
+          z: r * Math.cos((lon * tau) / 3600),
+        });
+      }
     }
-    let satellite: Point;
-    const part = random();
-    if (part < 0.48) {
-      // Paired solar panels with bright bus bars.
-      satellite = [
-        side * (0.56 + 1.2 * u),
-        y * 0.46,
-        jitter() * 0.025,
-        (u * 5) % 1 < 0.09 || (v * 4) % 1 < 0.07 ? 3 : 0,
-      ];
-    } else if (part < 0.76) {
-      const a = (Math.floor(random() * 4) * Math.PI) / 2;
-      satellite = [
-        0.42 * Math.cos(a) + y * 0.42 * Math.sin(a),
-        u * 1.08 - 0.42,
-        0.42 * Math.sin(a) - y * 0.42 * Math.cos(a),
-        shade < 0.65 ? 2 : 4,
-      ];
-    } else if (part < 0.94) {
-      const radius = Math.sqrt(v) * 0.65;
-      satellite = [
-        radius * Math.cos(angle),
-        -0.48 - radius * radius * 0.72,
-        radius * Math.sin(angle),
-        shade < 0.65 ? 3 : 1,
-      ];
-    } else {
-      satellite = [
-        jitter() * 0.05,
-        -0.52 - u * 0.68,
-        jitter() * 0.05,
-        u > 0.9 ? 2 : 3,
-      ];
-    }
-    const arc = random();
-    const radius = (arc < 0.4 ? 1.76 : arc < 0.71 ? 1.24 : 0.73) + y * 0.105;
-    const theta = (u - 0.5) * 1.84;
-    const wifi: Point =
-      arc > 0.91
-        ? [
-            0.22 * r * Math.cos(angle),
-            0.88 + y * 0.22,
-            0.22 * r * Math.sin(angle),
-            2,
-          ]
-        : [
-            radius * Math.sin(theta),
-            0.88 - radius * Math.cos(theta),
-            jitter() * 0.17,
-            arc < 0.4 ? 0 : arc < 0.71 ? 1 : 2,
-          ];
-    return {
-      forms: [planet, satellite, wifi],
-      noise: [jitter(), jitter(), jitter()],
-      phase: random() * tau,
-      size: 0.65 + random() * 0.95,
-    };
-  });
+  }
+  return land;
 }
-
 function animate(canvas: HTMLCanvasElement) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const ctx = context;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const dots = geometry(6000);
+  const land = geometry();
   let width = 0,
     height = 0,
     frame = 0,
@@ -167,103 +87,101 @@ function animate(canvas: HTMLCanvasElement) {
   }
   function draw() {
     const t = elapsed / 1000;
-    const phase = (t / 8 + progress) % 3;
-    const stage = Math.floor(phase),
-      next = (stage + 1) % 3;
-    const f = Math.max(0, Math.min(1, (phase - stage - 0.65) / 0.35));
-    const mix = f * f * (3 - 2 * f),
-      scatter = Math.sin(Math.PI * mix);
-    const yaw = 0.52 * Math.sin(t * 0.58) + 0.24,
-      tilt = 0.32 + 0.13 * Math.sin(t * 0.45);
-    const roll = [-0.36, -0.52, 0, -0.36];
-    const spin =
-      roll[stage] * (1 - mix) + roll[next] * mix + 0.075 * Math.sin(t * 0.7);
-    const cy = Math.cos(yaw),
-      sy = Math.sin(yaw),
-      ct = Math.cos(tilt),
-      st = Math.sin(tilt),
-      cr = Math.cos(spin),
-      sr = Math.sin(spin);
-    const night = !!canvas.closest(".dark");
-    const colors = night ? palettes[1] : palettes[0];
-    const mobile = width < 700;
-    const size = Math.min(width * 0.19, height * 0.25, 245);
-    const shiftX = power * (mx / width - 0.5) * 32,
-      shiftY = power * (my / height - 0.5) * 24;
-    const centerX = shiftX + width * (0.89 + 0.025 * Math.sin(t * 0.19));
-    const centerY =
-      shiftY + height * (0.67 + 0.07 * Math.sin(t * 0.24 + progress));
+    const mobile = width < 740;
+    const travel = 1 - Math.exp(-progress * 2);
+    const R = mobile
+      ? Math.min(width * 0.58, 290)
+      : Math.min(width * 0.29, 420);
+    const cx = width * (mobile ? 0.69 : 0.79) + power * (mx / width - 0.5) * 18;
+    const cy =
+      (mobile ? 440 : 180) +
+      R +
+      travel * height * 0.34 +
+      power * (my / height - 0.5) * 12;
     ctx.clearRect(0, 0, width, height);
+    ctx.globalAlpha = 1;
+    const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 1.19);
+    for (const [s, c] of [
+      [0, "#020b19"],
+      [0.65, "#04203a"],
+      [0.79, "#075980"],
+      [0.833, "#42cff6"],
+      [0.84, "#d5ffff"],
+      [0.846, "#3abff8aa"],
+      [0.89, "#158ee33a"],
+      [1, "#148dff00"],
+    ] as const)
+      halo.addColorStop(s, c);
+    ctx.fillStyle = halo;
+    ctx.fillRect(cx - R * 1.2, cy - R * 1.2, R * 2.4, R * 2.4);
+    const yaw = -1.15 + t * 0.086 + progress * 1.65,
+      cos = Math.cos(yaw),
+      sin = Math.sin(yaw);
+    function project(x: number, y: number, z: number) {
+      const a = x * cos + z * sin,
+        b = z * cos - x * sin,
+        v = y * 0.94 + b * 0.341;
+      return [
+        cx + R * (a * 0.98 + v * 0.199),
+        cy + R * (v * 0.98 - a * 0.199),
+        b * 0.94 - y * 0.341,
+      ];
+    }
+    ctx.fillStyle = "#a2eeff";
+    for (let i = 0; i < land.length; i++) {
+      const p = land[i],
+        [x, y, z] = project(p.x, p.y, p.z);
+      if (z > 0) point(x, y, Math.max(1.35, R * 0.0068), 0.52 + 0.42 * (1 - z));
+    }
+    // A second shell of triangles rotates just above the continents.
+    const nodes = Array.from({ length: 480 }, (_, i) => {
+      const y = (i + 0.5) / 240 - 1,
+        r = Math.sqrt(1 - y * y),
+        a = i * 2.39996 + 0.031 * Math.sin(i * 67);
+      return project(
+        r * Math.sin(a) * 1.055,
+        y * 1.055,
+        r * Math.cos(a) * 1.055,
+      );
+    });
+    ctx.beginPath();
+    for (const [i, [x, y, z]] of nodes.entries()) {
+      if (z < -0.16) continue;
+      point(x, y, 2.4, 0.89);
+      for (const offset of [8, 13, 21, 34]) {
+        const other = nodes[i + offset];
+        if (
+          other &&
+          other[2] > -0.16 &&
+          Math.hypot(x - other[0], y - other[1]) < R * 0.29
+        ) {
+          ctx.moveTo(x, y);
+          ctx.lineTo(other[0], other[1]);
+        }
+      }
+    }
+    ctx.globalAlpha = 0.38;
+    ctx.strokeStyle = "#73e6ff";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
     if (power) {
       const light = ctx.createRadialGradient(mx, my, 0, mx, my, radius);
-      light.addColorStop(
-        0,
-        night ? "rgba(79,213,246,.16)" : "rgba(18,139,111,.11)",
-      );
-      light.addColorStop(
-        1,
-        night ? "rgba(79,213,246,0)" : "rgba(18,139,111,0)",
-      );
+      light.addColorStop(0, "#58daff38");
+      light.addColorStop(1, "#58daff00");
       ctx.globalAlpha = power;
       ctx.fillStyle = light;
       ctx.fillRect(mx - radius, my - radius, radius * 2, radius * 2);
     }
-    // Sparse points drifting through the open spaces between sections.
-    const dust = mobile ? 175 : 480;
-    for (let i = 0; i < dust; i++) {
-      const p = dots[i];
-      const x = ((p.phase / tau) * width + t * (1 + p.size) * 2) % width;
+    ctx.fillStyle = "#93e6ff";
+    for (let i = 1; i < (mobile ? 155 : 420); i++) {
+      const x = (((i * 0.618034) % 1) * width + t * (1 + (i % 4))) % width;
       const y =
-        (((i * 0.618034 * height +
-          height * 2 +
-          12 * Math.sin(t * 0.36 + p.phase) -
-          progress * 33) %
-          height) +
-          height) %
+        (((i * 0.41421) % 1) * height +
+          height +
+          12 * Math.sin(t * 0.35 + i) -
+          ((progress * 38) % height)) %
         height;
-      const s = p.size * 1.95;
-      const brightness = 0.49 + 0.21 * Math.sin(t * 0.9 + p.phase);
-      ctx.fillStyle = colors[i % 5];
-      point(x, y, s, brightness);
-    }
-    const count = mobile ? 2400 : 5200;
-    for (let i = 0; i < count; i++) {
-      const p = dots[i],
-        a = p.forms[stage],
-        b = p.forms[next];
-      const drift = 0.015 + scatter * 0.46;
-      const x = a[0] + (b[0] - a[0]) * mix + p.noise[0] * drift;
-      const y = a[1] + (b[1] - a[1]) * mix + p.noise[1] * drift;
-      const z = a[2] + (b[2] - a[2]) * mix + p.noise[2] * drift;
-      const dx = x * cy - z * sy,
-        dz = x * sy + z * cy,
-        dy = y * ct - dz * st,
-        depth = y * st + dz * ct;
-      const scale = 6 / (6 - depth);
-      const px = centerX + (dx * cr - dy * sr) * scale * size;
-      const py =
-        centerY +
-        (dy * cr + dx * sr) * scale * size +
-        Math.sin(t * 0.85) * size * 0.046;
-      const s = p.size * scale * (mobile ? 1.13 : 1.65);
-      ctx.fillStyle = colors[mix > i / count ? b[3] : a[3]];
-      const alpha = Math.min(
-        1,
-        Math.max(0.12, 0.7 + depth * 0.25 + 0.12 * Math.sin(p.phase + t * 1.7)),
-      );
-      point(px, py, s, alpha);
-      if (i % 2 === 0) {
-        // A smaller, counter-rotating echo along the opposite margin.
-        const lx =
-          shiftX * 0.7 +
-          width * 0.075 +
-          (dx * cr + dy * sr) * size * 0.73 * scale;
-        const ly =
-          shiftY * 0.7 +
-          height * (0.36 + 0.06 * Math.sin(t * 0.28 - progress)) +
-          (dy * cr - dx * sr) * size * 0.73 * scale;
-        point(lx, ly, s * 0.93, alpha * 0.84);
-      }
+      point(x, y, 1 + (i % 3) * 0.55, 0.38 + 0.24 * Math.sin(t + i));
     }
     ctx.globalAlpha = 1;
   }
@@ -318,13 +236,6 @@ function animate(canvas: HTMLCanvasElement) {
     visible = entry.isIntersecting;
     resume();
   });
-  const theme = new MutationObserver(() => {
-    if (reduced.matches || canvas.dataset.paused === "true") draw();
-  });
-  theme.observe(canvas.closest(".shell")!, {
-    attributes: true,
-    attributeFilter: ["class"],
-  });
   window.addEventListener("pointermove", move, { passive: true });
   window.addEventListener("pointerout", out);
   window.addEventListener("blur", leave);
@@ -340,15 +251,13 @@ function animate(canvas: HTMLCanvasElement) {
     pause.disconnect();
     resize.disconnect();
     observer.disconnect();
-    theme.disconnect();
+
     reduced.removeEventListener("change", resume);
     document.removeEventListener("visibilitychange", resume);
   };
 }
 
 type Preferences = {
-  dark: boolean;
-  toggleTheme: () => void;
   paused: boolean;
   toggleMotion: () => void;
 };
@@ -367,12 +276,11 @@ export default function Background({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const [dark, setDark] = useState(false);
+
   const [paused, setPaused] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        setDark(localStorage.getItem("theme") === "dark");
         setPaused(localStorage.getItem("particles") === "paused");
       } catch {}
     }, 0);
@@ -381,12 +289,6 @@ export default function Background({
   useEffect(() => {
     if (ref.current) return animate(ref.current);
   }, []);
-  function toggleTheme() {
-    setDark(!dark);
-    try {
-      localStorage.setItem("theme", dark ? "light" : "dark");
-    } catch {}
-  }
   function toggleMotion() {
     setPaused(!paused);
     try {
@@ -394,10 +296,8 @@ export default function Background({
     } catch {}
   }
   return (
-    <BackgroundContext.Provider
-      value={{ dark, toggleTheme, paused, toggleMotion }}
-    >
-      <div className={dark ? "shell dark" : "shell"}>
+    <BackgroundContext.Provider value={{ paused, toggleMotion }}>
+      <div className="shell">
         <div className="particle-sky" aria-hidden="true">
           <canvas ref={ref} data-paused={paused} />
         </div>
