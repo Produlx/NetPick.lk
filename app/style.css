@@ -388,11 +388,35 @@ footer.wrap {
   padding: 26px 0;
   align-items: center;
 }
-.float {
+.comparison-actions, .comparison-dock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.comparison-actions {
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.comparison-dock {
   position: fixed;
-  bottom: 17px;
+  z-index: 5;
+  bottom: calc(17px + env(safe-area-inset-bottom));
   right: 5%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
   box-shadow: 0 5px 20px #0002;
+}
+.comparison-dock > *, .comparison-actions > * {
+  min-height: 46px;
+}
+@media (max-width: 420px) {
+  .comparison-dock > *, .comparison-actions > * {
+    padding-inline: 10px;
+    font-size: 13px;
+    gap: 4px;
+  }
 }
 @media (max-width: 1050px) {
   .hero {
@@ -587,7 +611,7 @@ footer.wrap {
   .hero h1 { animation-delay: .07s; }
   .hero p { animation-delay: .14s; }
   .hero form { animation-delay: .21s; }
-  .float, details[open] p { animation: rise .3s ease-out; }
+  .comparison-dock, details[open] p { animation: rise .3s ease-out; }
   .compare b { transition: transform .3s; }
   .compare:hover b { transform: scale(1.12); }
   .heading a svg, summary svg, .networks img { transition: transform .32s ease; }

@@ -212,6 +212,12 @@ export default function Site({ page }: { page: string }) {
     }, 0);
     return () => clearTimeout(timer);
   }, [page]);
+  function clearComparison() {
+    setIds([]);
+    try {
+      localStorage.removeItem("compare");
+    } catch {}
+  }
   function toggle(id: string) {
     const next = ids.includes(id)
       ? ids.filter((x) => x !== id)
@@ -519,9 +525,16 @@ export default function Site({ page }: { page: string }) {
                 ? "Choose packages to see them side by side."
                 : ""}
             </p>
-            <Link className="action my-5" href="/packages">
-              {ids.length === 4 ? "Browse" : "Add packages"} <ArrowRight />
-            </Link>
+            <div className="comparison-actions">
+              <Link className="action" href="/packages">
+                {ids.length === 4 ? "Browse" : "Add packages"} <ArrowRight />
+              </Link>
+              {ids.length > 0 && (
+                <button className="outline" onClick={clearComparison}>
+                  <X size={17} aria-hidden="true" /> Clear comparison
+                </button>
+              )}
+            </div>
             {ids.length > 0 && (
               <div className="tablewrap" tabIndex={0}>
                 <table>
@@ -703,9 +716,14 @@ export default function Site({ page }: { page: string }) {
         <Link href="/about">Sources & disclaimer</Link>
       </footer>
       {ids.length > 0 && !compare && (
-        <Link href="/compare" className="float action">
-          Compare {ids.length} / 4 <ArrowRight />
-        </Link>
+        <div className="comparison-dock" role="group" aria-label="Comparison controls">
+          <Link href="/compare" className="float action">
+            Compare {ids.length} / 4 <ArrowRight />
+          </Link>
+          <button className="outline" onClick={clearComparison} aria-label="Cancel comparison">
+            <X size={16} aria-hidden="true" /> Cancel
+          </button>
+        </div>
       )}
     </div>
   );
