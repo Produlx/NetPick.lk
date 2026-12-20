@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   ChevronDown,
 } from "lucide-react";
+import NightScene from "./night-scene";
 import catalog from "../data.json";
 const { plans, providers } = catalog;
 
@@ -271,6 +272,7 @@ export default function Site({ page }: { page: string }) {
         {home && (
           <>
             <section className="hero">
+              <NightScene />
               <div className="eyebrow">
                 <ShieldCheck size={17} /> Free & independent
               </div>
