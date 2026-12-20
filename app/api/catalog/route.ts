@@ -1,10 +1,14 @@
 import catalog from "../../../data.json";
-import { readOffer, visibleText } from "../../offers";
+import { readRegister, registryUrls } from "../../register";
+import { discoverTiers, readOffer, visibleText } from "../../offers";
 
 export const dynamic = "force-dynamic";
 const sources = [
+  ...registryUrls,
   ...new Set(
-    catalog.plans.filter((p) => p.price !== null).map((p) => p.source),
+    catalog.plans
+      .filter((p) => p.price !== null && !p.id.startsWith("mobitel-"))
+      .map((p) => p.source),
   ),
 ];
 
@@ -23,7 +27,11 @@ async function collect() {
             new URL(source).hostname.replace(/^www\./, "")
         )
           return;
-        pages.set(source, visibleText(await res.text()));
+        const html = await res.text();
+        pages.set(
+          source,
+          registryUrls.includes(source) ? html : visibleText(html),
+        );
       } catch {
         /* One offline provider must not block the other providers. */
       }
@@ -32,14 +40,30 @@ async function collect() {
   const offers = catalog.plans.flatMap(
     (p) => readOffer(p, pages.get(p.source) || "") ?? [],
   );
-  return { offers, checkedAt: new Date().toISOString() };
+  const checkedAt = new Date().toISOString();
+  const lists = registryUrls.map((url) => readRegister(pages.get(url) || ""));
+  const registry = lists.flat();
+  const registryComplete = [
+    "Fixed Operators",
+    "Mobile Operators",
+    "Data Communication Operators",
+    "Internet Service Providers",
+    "Satellite Broadband Services",
+  ].every((c) => registry.some((r) => r.category === c));
+  offers.push(...discoverTiers(catalog.plans, pages, checkedAt.slice(0, 10)));
+  return { offers, checkedAt, registry, registryComplete };
 }
 
 // Share concurrent checks and avoid repeated source requests during navigation.
 let pending: ReturnType<typeof collect> | undefined;
 let expires = 0;
-export async function GET() {
-  if (!pending || Date.now() >= expires) {
+export async function GET(request: Request) {
+  if (
+    !pending ||
+    Date.now() >= expires ||
+    (new URL(request.url).searchParams.has("manual") &&
+      Date.now() >= expires - 8000)
+  ) {
     expires = Date.now() + 15000;
     pending = collect();
   }

@@ -728,3 +728,9 @@ article {
 @media (prefers-reduced-motion: reduce) {
   .pause-motion { display: none; }
 }
+
+.registration {display:grid;gap:4px;padding:15px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.registry a,.registration span,.sync-count a {color:var(--green)}
+.registry a:hover,.sync-count a:hover {text-decoration:underline}
+.registry p {margin:12px 0}
+.sync-info {min-width:0;overflow-wrap:anywhere}

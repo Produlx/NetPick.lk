@@ -58,9 +58,34 @@ export function readOffer(p: Plan, text: string): Plan | null {
     ))
       if (Number(m[1]) === p.price)
         add(Number(m[1]), Number(m[2]), Number(m[3]));
+  } else if (p.provider === "slt" && /^(LTE|ADSL) Unlimited/.test(p.name)) {
+    for (const m of text.matchAll(
+      /\b((?:LTE|ADSL) Unlimited (\d+)) Data Bundle Up (?:4G|ADSL) Unlimited Data Up to \2Mbps speed Monthly Rental Rs\.([\d,]+) \+ Tax Startup Fee: Rs\.([\d,]+) Connection Speed/g,
+    ))
+      if (m[1] === p.name)
+        add(money(m[3]), null, null, {
+          terms: p.terms.replace(
+            /startup fee Rs\. \d+/,
+            "startup fee Rs. " + money(m[4]),
+          ),
+        });
+  } else if (
+    p.provider === "slt" &&
+    (p.type === "ADSL" || p.name === "Fibre Starter")
+  ) {
+    for (const m of text.matchAll(
+      /\b(Any Beat|Any Flix|Any Tide|Fibre Starter) (?:Free|Enjoy free) data from 12 midnight to 7 am(?: with fast speeds of 100 Mbps \/ 50 Mbps)?\. Data Bundle (\d+) (ADSL|Fibre) Anytime Data \2 GB Monthly Rental Rs\.([\d,]+) \+ Tax Startup Fee: Rs\.([\d,]+) Connection Speed/g,
+    ))
+      if (m[1] === p.name && m[3] === p.type)
+        add(money(m[4]), Number(m[2]), null, {
+          terms: p.terms.replace(
+            /startup fee Rs\. \d+/,
+            "startup fee Rs. " + money(m[5]),
+          ),
+        });
   } else if (p.provider === "slt" && p.type === "Fibre") {
     for (const m of text.matchAll(
-      /(Unlimited Home Plus|Unlimited Home|Unlimited Pro) Enjoy Unlimited Data, Unlimited Calls, Optional PEOTV Data Bundle (?:\d+ )?Fibre Unlimited Data (\d+) Mbps\/(\d+) Mbps (?:&amp;|&) Unlimited Calls Monthly Rental Rs\.([\d,]+) \+ Tax Startup Fee: Rs\.([\d,]+) Connection Speed/gi,
+      /(Unlimited Home Plus|Unlimited Home|Unlimited Pro|Unlimited Edge|Unlimited Turbo) (?:Enjoy Unlimited Data, Unlimited Calls, Optional PEOTV|Unleash the true power of unlimited fibre with anything you want on any number of devices\.) Data Bundle (?:\d+ )?Fibre Unlimited Data (\d+) Mbps\/(\d+) Mbps (?:&amp;|&|\+) Unlimited Calls Monthly Rental Rs\.([\d,]+) \+ Tax Startup Fee: Rs\.([\d,]+) Connection Speed/gi,
     ))
       if (m[1] === p.name)
         add(money(m[4]), null, null, {
@@ -83,4 +108,51 @@ export function readOffer(p: Plan, text: string): Plan | null {
         });
   }
   return matches.length === 1 ? matches[0] : null;
+}
+
+// New quota tiers must pass the same duplicate and repeated-price checks as saved plans.
+export function discoverTiers(
+  plans: Plan[],
+  pages: Map<string, string>,
+  date: string,
+) {
+  const added: Plan[] = [];
+  for (const family of ["hutch", "slt"]) {
+    const template = plans.find((p) =>
+      family === "hutch"
+        ? p.provider === "hutch" && p.name.startsWith("Anytime ")
+        : p.provider === "slt" && p.name.startsWith("HBB Anytime "),
+    );
+    if (!template) continue;
+    const text = pages.get(template.source) || "";
+    const pattern =
+      family === "hutch"
+        ? /\b(\d+(?:\.\d+)?)GB Reload - Rs\./g
+        : /\bHBB Anytime (\d+)GB Free data/g;
+    const tiers = new Set(
+      Array.from(text.matchAll(pattern), (m) => Number(m[1])),
+    );
+    for (const gb of tiers) {
+      const name =
+        (family === "hutch" ? "Anytime " : "HBB Anytime ") + gb + "GB";
+      if (plans.some((p) => p.provider === family && p.name === name)) continue;
+      const match = readOffer(
+        {
+          ...template,
+          id: "live-" + family + "-" + String(gb).replace(".", "-"),
+          gb,
+          name,
+          pick: 0,
+          verified: date,
+          terms:
+            family === "hutch"
+              ? "Anytime data. Confirm eligibility and taxes with Hutch."
+              : "4G home broadband. Startup fee Rs. 0. Confirm equipment and installation charges.",
+        },
+        text,
+      );
+      if (match) added.push(match);
+    }
+  }
+  return added;
 }

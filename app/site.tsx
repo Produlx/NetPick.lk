@@ -25,12 +25,15 @@ import { useBackground } from "./particle-scene";
 import catalog from "../data.json";
 const { providers } = catalog;
 
+import baseline from "./register.json";
+import { registryUrls, type Entry } from "./register";
 type Plan = (typeof catalog.plans)[number];
 const provider = (p: Plan) => providers.find((v) => v.id === p.provider)!;
 const unit = (p: Plan) => (p.gb && p.price ? p.price / p.gb : Infinity);
 const price = (p: Plan) =>
   p.price ? "Rs. " + p.price.toLocaleString("en-US") : "Check address";
-const volume = (p: Plan) => (p.gb ? p.gb + " GB" : "Unlimited");
+const volume = (p: Plan) =>
+  p.gb === 0.5 ? "512 MB" : p.gb ? p.gb + " GB" : "Unlimited";
 const term = (p: Plan) => (p.days ? p.days + " days" : "Monthly");
 const verified = (p: Plan) =>
   new Date(p.verified).toLocaleDateString("en-GB", {
@@ -101,7 +104,100 @@ function Official({ p }: { p: Plan }) {
     </a>
   );
 }
-type Snapshot = { offers: Plan[]; checkedAt: string };
+const directory = [
+  {
+    match: "Lanka Communication Services",
+    url: "https://www.lankacom.net/internet-services/",
+    label: "LankaCom · Corporate leased lines",
+  },
+  {
+    match: "TATA Communications",
+    url: "https://www.tatacommunications.com/izo/internet-wan",
+    label: "Tata Communications · Enterprise connectivity",
+  },
+  {
+    match: "Lanka Education",
+    url: "https://learn.ac.lk/contact_us",
+    label: "LEARN · Institutional connections",
+  },
+];
+function registerKey(r: Entry) {
+  return r.name + " / " + r.category;
+}
+function isNew(r: Entry) {
+  return !baseline.some((b) => registerKey(b) === registerKey(r));
+}
+function Register({
+  snapshot,
+  failed,
+}: {
+  snapshot?: Snapshot;
+  failed: boolean;
+}) {
+  const live = failed ? [] : (snapshot?.registry ?? []);
+  const entries = [
+    ...live,
+    ...(snapshot?.registryComplete && !failed
+      ? []
+      : baseline.filter(
+          (b) => !live.some((r) => registerKey(r) === registerKey(b)),
+        )),
+  ];
+  return (
+    <section className="panel registry" id="register">
+      <h2>Internet operator register</h2>
+      <p>
+        {!snapshot || failed
+          ? "Saved TRCSL records"
+          : snapshot.registryComplete
+            ? "Both TRCSL registers checked"
+            : "Partial check · saved entries included"}{" "}
+        · {new Set(entries.map((r) => r.name)).size} organisations
+      </p>
+      <p>
+        Registration alone does not confirm retail availability. Airtel is shown
+        as a brand. Some operators hold multiple licences.
+      </p>
+      {entries
+        .sort((a, b) => Number(isNew(b)) - Number(isNew(a)))
+        .map((r) => {
+          const network = directory.find((n) => r.name.startsWith(n.match));
+          const expired =
+            r.expiry < (snapshot?.checkedAt.slice(0, 10) ?? "2026-12-20");
+          return (
+            <div key={registerKey(r)} className="registration">
+              <strong>{r.name}</strong>
+              <small>
+                {r.category} · Listed expiry {r.expiry}
+                {expired ? " · Check renewal with TRCSL" : ""}
+              </small>
+              {isNew(r) && (
+                <span>
+                  New register entry · Retail plans awaiting verification
+                </span>
+              )}
+              {network && (
+                <a href={network.url}>
+                  {network.label} <ArrowUpRight size={14} />
+                </a>
+              )}
+            </div>
+          );
+        })}
+      <p>
+        Check official listings for{" "}
+        <a href={registryUrls[0]}>system licences</a> and{" "}
+        <a href={registryUrls[1]}>provider licences</a>.
+      </p>
+    </section>
+  );
+}
+type Snapshot = {
+  registry: Entry[];
+  registryComplete: boolean;
+  offers: Plan[];
+  checkedAt: string;
+};
 let recent: Snapshot | undefined;
 const clock = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Asia/Colombo",
@@ -116,20 +212,26 @@ function useCatalogue() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const controller = useRef<AbortController | null>(null);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (manual = false) => {
     if (controller.current) return;
     const request = new AbortController();
     controller.current = request;
     setBusy(true);
     const deadline = setTimeout(() => request.abort(), 12000);
     try {
-      const res = await fetch("/api/catalog", {
-        cache: "no-store",
-        signal: request.signal,
-      });
+      const res = await fetch(
+        manual ? "/api/catalog?manual=1" : "/api/catalog",
+        {
+          cache: "no-store",
+          signal: request.signal,
+        },
+      );
       if (!res.ok) throw Error();
       const data: Snapshot = await res.json();
-      if (!data.offers?.length || !Number.isFinite(Date.parse(data.checkedAt)))
+      if (
+        (!data.offers?.length && !data.registry?.length) ||
+        !Number.isFinite(Date.parse(data.checkedAt))
+      )
         throw Error();
       if (controller.current === request) {
         recent = data;
@@ -180,7 +282,12 @@ const initial = {
 export default function Site({ page }: { page: string }) {
   const { snapshot, busy, failed, refresh } = useCatalogue();
   const live = new Map(snapshot?.offers.map((p) => [p.id, p]));
-  const plans = catalog.plans.map((p) => live.get(p.id) ?? p);
+  const plans = [
+    ...catalog.plans.map((p) => live.get(p.id) ?? p),
+    ...[...live.values()].filter((p) => p.id.startsWith("live-")),
+  ];
+  const newCount = new Set(snapshot?.registry?.filter(isNew).map((r) => r.name))
+    .size;
   const freshness = (p: Plan) =>
     p.price === null
       ? "Address quote"
@@ -189,9 +296,10 @@ export default function Site({ page }: { page: string }) {
         : live.has(p.id)
           ? "Synced"
           : "Saved data";
-  const [ids, setIds] = useState<string[]>([]);
+  const [savedIds, setIds] = useState<string[]>([]);
   const { paused, toggleMotion } = useBackground();
   const [open, setOpen] = useState(false);
+  const ids = savedIds.filter((id) => plans.some((p) => p.id === id));
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState(initial);
   const current = providers.find((v) => page === "providers/" + v.id);
@@ -204,7 +312,11 @@ export default function Site({ page }: { page: string }) {
         if (Array.isArray(stored))
           setIds(
             [...new Set<string>(stored)]
-              .filter((id) => catalog.plans.some((p) => p.id === id))
+              .filter(
+                (id) =>
+                  catalog.plans.some((p) => p.id === id) ||
+                  /^live-(slt|hutch)-[0-9-]+$/.test(id),
+              )
               .slice(0, 4),
           );
       } catch {}
@@ -379,8 +491,15 @@ export default function Site({ page }: { page: string }) {
               {snapshot && !failed && (
                 <span className="sync-count">
                   {" "}
-                  · {live.size}/
-                  {catalog.plans.filter((p) => p.price !== null).length} synced
+                  · {live.size}/{plans.filter((p) => p.price !== null).length}{" "}
+                  synced ·{" "}
+                  <Link href="/providers#register">
+                    {newCount
+                      ? newCount + " new listings"
+                      : snapshot.registryComplete
+                        ? "TRCSL checked"
+                        : "TRCSL incomplete"}
+                  </Link>
                 </span>
               )}
             </span>
@@ -403,11 +522,11 @@ export default function Site({ page }: { page: string }) {
             </button>
             <button
               className="refresh"
-              onClick={refresh}
+              onClick={() => void refresh(true)}
               disabled={busy}
               aria-label="Refresh package details"
               aria-busy={busy}
-              title="Check official package pages. Times are in Sri Lanka time."
+              title="Check TRCSL operator registers and package pages. Times are in Sri Lanka time."
             >
               <RefreshCw size={15} aria-hidden="true" />
               <span>{busy ? "Checking" : "Refresh"}</span>
@@ -458,6 +577,7 @@ export default function Site({ page }: { page: string }) {
                 </small>
               </section>
             ))}
+            <Register snapshot={snapshot} failed={failed} />
           </>
         ) : page === "about" ? (
           <>
@@ -480,9 +600,13 @@ export default function Site({ page }: { page: string }) {
               <h2>How updates work</h2>
               <p>
                 While this page is open, we check published offers every minute.
-                Refresh requests the latest check. Requests within 15 seconds
-                may share a result. Last updated is the last successful sync in
-                Sri Lanka time, not the date a provider changed its prices.
+                Refresh checks TRCSL licence tables and official package pages.
+                Newly listed operators appear under Providers. New Hutch Anytime
+                and SLT HBB Anytime tiers can be detected automatically. Other
+                new plan families need verification before comparison. Requests
+                within 15 seconds may share a result. Last updated is the last
+                successful sync in Sri Lanka time, not the date a provider
+                changed its prices.
               </p>
               <p>
                 Synced plans use matched prices, anytime data and validity from
@@ -499,7 +623,8 @@ export default function Site({ page }: { page: string }) {
                     <a href={url}>
                       {provider(p).name} · {p.type} <ArrowUpRight />
                     </a>{" "}
-                    · Reviewed {verified(p)}
+                    · {p.id.startsWith("live-") ? "Detected" : "Reviewed"}{" "}
+                    {verified(p)}
                   </p>
                 );
               })}
@@ -698,7 +823,9 @@ export default function Site({ page }: { page: string }) {
                       ))}
                     </details>
                     <small>
-                      {freshness(p)} · Reviewed {verified(p)}
+                      {freshness(p)} ·{" "}
+                      {p.id.startsWith("live-") ? "Detected" : "Reviewed"}{" "}
+                      {verified(p)}
                     </small>
                   </article>
                 );

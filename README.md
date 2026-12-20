@@ -28,12 +28,15 @@ Open [localhost on port 3000](http://localhost:3000). The app uses the Next.js A
 
 The browser checks [the catalogue endpoint](https://net-pick-lk.vercel.app/api/catalog) every 60 seconds while the page is visible, when you return to the page and when you select **Refresh**. Each server instance can reuse a request for up to 15 seconds.
 
-**Last updated** reflects successful source checks. **Verified** records the last manual review of an individual plan. The app uses the curated catalogue as a fallback and only updates existing offers when it finds an unambiguous match. Changes to plan identity, taxes and conditions require manual review.
+**Last updated** reflects successful source checks. **Verified** records the last manual review of an individual plan. Refresh reads the [TRCSL system](https://www.trc.gov.lk/licensing/pages_e.php?id=13) and [provider](https://www.trc.gov.lk/licensing/pages_e.php?id=150) registers. The Providers page includes five connectivity categories and flags additions relative to `app/register.json`. Review new operators and their official retail tariff pages before updating this baseline. Check expired licence entries directly with TRCSL. A licence alone does not establish local availability.
+
+The app uses saved offers when a source cannot be matched. It can detect new SLT HBB Anytime and Hutch Anytime quotas with consistent prices. These live additions are transient until reviewed and added to `data.json`. Mobitel rollover offers are manually reviewed because the public site renders them dynamically. Changes to plan identity, taxes and conditions require manual review.
 
 | Provider | Official sources |
 | --- | --- |
 | Dialog | [Mobile](https://dialog.lk/mobile-broadband/prepaid/plan) · [Home broadband](https://dialog.lk/home-broadband/prepaid/plan?language=en) |
 | SLT-Mobitel | [Fibre](https://slt.lk/en/broadband/packages) |
+| Mobitel | [Anytime Data Rollover](https://www.sltmobitel.lk/personal/mobile_broadband_prepaid-data_anytime-data-rollover?lan=en) |
 | Hutch | [Anytime plans](https://hutch.lk/any-time-plans/) |
 | Airtel | [New prepaid connections](https://www.airtel.lk/get-prepaid-connection/) |
 | Starlink | [Residential service and address quotes](https://starlink.com/en-lk/residential) |

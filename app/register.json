@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Sri Lanka Telecom PLC",
+    "category": "Fixed Operators",
+    "expiry": "2032-02-08"
+  },
+  {
+    "name": "Dialog Broadband Networks (Pvt.) Ltd.",
+    "category": "Fixed Operators",
+    "expiry": "2035-11-09"
+  },
+  {
+    "name": "Hutchison Telecommunications Lanka (Pvt.) Ltd.",
+    "category": "Mobile Operators",
+    "expiry": "2032-02-10"
+  },
+  {
+    "name": "Dialog Axiata PLC.",
+    "category": "Mobile Operators",
+    "expiry": "2033-09-27"
+  },
+  {
+    "name": "Mobitel (Pvt.) Ltd.",
+    "category": "Mobile Operators",
+    "expiry": "2033-02-09"
+  },
+  {
+    "name": "Lanka Communication Services (Pvt.) Ltd.",
+    "category": "Data Communication Operators",
+    "expiry": "2026-07-03"
+  },
+  {
+    "name": "Dialog Broadband Networks (Pvt.) Ltd.",
+    "category": "Internet Service Providers",
+    "expiry": "2028-12-04"
+  },
+  {
+    "name": "TATA Communications Lanka Ltd.",
+    "category": "Internet Service Providers",
+    "expiry": "2030-02-09"
+  },
+  {
+    "name": "Lanka Education and Research Network",
+    "category": "Internet Service Providers",
+    "expiry": "2026-08-31"
+  },
+  {
+    "name": "Starlink Lanka (Private) Limited",
+    "category": "Satellite Broadband Services",
+    "expiry": "2029-08-11"
+  }
+]
