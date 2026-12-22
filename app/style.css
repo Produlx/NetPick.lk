@@ -739,3 +739,6 @@ article {
 .scan-report summary {cursor:pointer;color:var(--green)}
 .scan-report div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:12px}
 .operator-name {overflow-wrap:anywhere;min-width:0}
+
+/* Keep register links fixed while the browser scrolls them into view. */
+.panel.registry { animation: none; }

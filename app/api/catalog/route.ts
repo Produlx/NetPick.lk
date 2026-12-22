@@ -52,7 +52,12 @@ async function collect(manual: boolean) {
   const reading = Promise.all(
     sources.filter((s) => !rendered.includes(s)).map(read),
   );
-  await Promise.all(registryUrls.map(read));
+  await Promise.all(
+    registryUrls.map(async (url) => {
+      await read(url);
+      if (manual && !readRegister(raw.get(url) ?? "").length) await read(url);
+    }),
+  );
   const registry = registryUrls.flatMap((url) =>
     readRegister(raw.get(url) || ""),
   );
