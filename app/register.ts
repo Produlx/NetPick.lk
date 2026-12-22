@@ -9,7 +9,12 @@ const categories = [
   "Internet Service Providers",
   "Satellite Broadband Services",
 ];
-export type Entry = { name: string; category: string; expiry: string };
+export type Entry = {
+  name: string;
+  category: string;
+  expiry: string;
+  website?: string;
+};
 
 function clean(cell: string) {
   return cell
@@ -35,7 +40,14 @@ export function readRegister(html: string): Entry[] {
       const date = cells.at(-1)!.match(/^(\d\d)\.(\d\d)\.(\d{4})$/);
       if (!categories.includes(category) || !date || !name || name.length > 160)
         continue;
+      const cell = Array.from(row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)).at(
+        -5,
+      )?.[1];
+      const website = cell?.match(
+        /<a\b[^>]*?\shref=["'](https?:\/\/[^"']+)["']/i,
+      )?.[1];
       result.push({
+        website,
         name,
         category,
         expiry: [date[3], date[2], date[1]].join("-"),

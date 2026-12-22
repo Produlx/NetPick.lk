@@ -27,8 +27,11 @@ const { providers } = catalog;
 
 import baseline from "./register.json";
 import { registryUrls, type Entry } from "./register";
-type Plan = (typeof catalog.plans)[number];
-const provider = (p: Plan) => providers.find((v) => v.id === p.provider)!;
+type Plan = (typeof catalog.plans)[number] & { operator?: string };
+const provider = (p: Plan) =>
+  providers.find((v) => v.id === p.provider) ?? {
+    name: p.operator ?? "Registered operator",
+  };
 const unit = (p: Plan) => (p.gb && p.price ? p.price / p.gb : Infinity);
 const price = (p: Plan) =>
   p.price ? "Rs. " + p.price.toLocaleString("en-US") : "Check address";
@@ -68,8 +71,9 @@ function Brand() {
     </Link>
   );
 }
-function Logo({ id }: { id: string }) {
-  const v = providers.find((v) => v.id === id)!;
+function Logo({ id, operator }: { id: string; operator?: string }) {
+  const v = providers.find((v) => v.id === id);
+  if (!v) return <strong className="operator-name">{operator}</strong>;
   return (
     <Image
       className="logo"
@@ -158,6 +162,19 @@ function Register({
         Registration alone does not confirm retail availability. Airtel is shown
         as a brand. Some operators hold multiple licences.
       </p>
+      {snapshot?.checks && !failed && (
+        <details className="scan-report" open={snapshot.manual}>
+          <summary>
+            Official website checks · {snapshot.checks.length} sources
+          </summary>
+          {snapshot.checks.map((c, i) => (
+            <div key={i}>
+              {c.url ? <a href={c.url}>{c.name}</a> : <span>{c.name}</span>}
+              <small>{c.status}</small>
+            </div>
+          ))}
+        </details>
+      )}
       {entries
         .sort((a, b) => Number(isNew(b)) - Number(isNew(a)))
         .map((r) => {
@@ -173,7 +190,14 @@ function Register({
               </small>
               {isNew(r) && (
                 <span>
-                  New register entry · Retail plans awaiting verification
+                  New register entry ·{" "}
+                  {snapshot?.offers.some((p) => p.operator === r.name) ? (
+                    <Link href={"/packages?q=" + encodeURIComponent(r.name)}>
+                      View packages
+                    </Link>
+                  ) : (
+                    "No verified retail plan yet"
+                  )}
                 </span>
               )}
               {network && (
@@ -193,6 +217,9 @@ function Register({
   );
 }
 type Snapshot = {
+  checks?: { name: string; url: string; status: string }[];
+  manual?: boolean;
+  deepAt?: string;
   registry: Entry[];
   registryComplete: boolean;
   offers: Plan[];
@@ -210,14 +237,19 @@ const clock = new Intl.DateTimeFormat("en-GB", {
 function useCatalogue() {
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [busy, setBusy] = useState(false);
+  const [manualBusy, setManualBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const refresh = useCallback(async (manual = false) => {
-    if (controller.current) return;
+    if (controller.current) {
+      if (!manual) return;
+      controller.current.abort();
+    }
     const request = new AbortController();
     controller.current = request;
     setBusy(true);
-    const deadline = setTimeout(() => request.abort(), 12000);
+    setManualBusy(manual);
+    const deadline = setTimeout(() => request.abort(), 40000);
     try {
       const res = await fetch(
         manual ? "/api/catalog?manual=1" : "/api/catalog",
@@ -234,6 +266,28 @@ function useCatalogue() {
       )
         throw Error();
       if (controller.current === request) {
+        if (
+          !data.manual &&
+          recent?.manual &&
+          Date.now() - Date.parse(recent.deepAt ?? recent.checkedAt) < 300000
+        ) {
+          const saved = recent.offers.filter(
+            (p) =>
+              p.id.startsWith("mobitel-") ||
+              p.id.startsWith("live-mobitel-") ||
+              p.provider === "starlink",
+          );
+          for (const p of saved)
+            if (!data.offers.some((v) => v.id === p.id)) data.offers.push(p);
+          data.checks = data.checks?.map(
+            (c) =>
+              recent?.checks?.find(
+                (x) => x.name === c.name && /^(Mobitel|Starlink)/.test(c.name),
+              ) ?? c,
+          );
+          data.deepAt = recent.deepAt ?? recent.checkedAt;
+          data.manual = true;
+        }
         recent = data;
         setSnapshot(data);
         setFailed(false);
@@ -245,6 +299,7 @@ function useCatalogue() {
       if (controller.current === request) {
         controller.current = null;
         setBusy(false);
+        setManualBusy(false);
       }
     }
   }, []);
@@ -269,7 +324,7 @@ function useCatalogue() {
       window.removeEventListener("online", check);
     };
   }, [refresh]);
-  return { snapshot, busy, failed, refresh };
+  return { snapshot, busy, manualBusy, failed, refresh };
 }
 const initial = {
   network: "",
@@ -280,9 +335,9 @@ const initial = {
   sort: "",
 };
 export default function Site({ page }: { page: string }) {
-  const { snapshot, busy, failed, refresh } = useCatalogue();
+  const { snapshot, busy, manualBusy, failed, refresh } = useCatalogue();
   const live = new Map(snapshot?.offers.map((p) => [p.id, p]));
-  const plans = [
+  const plans: Plan[] = [
     ...catalog.plans.map((p) => live.get(p.id) ?? p),
     ...[...live.values()].filter((p) => p.id.startsWith("live-")),
   ];
@@ -315,7 +370,7 @@ export default function Site({ page }: { page: string }) {
               .filter(
                 (id) =>
                   catalog.plans.some((p) => p.id === id) ||
-                  /^live-(slt|hutch)-[0-9-]+$/.test(id),
+                  /^live-[a-z0-9-]+$/.test(id),
               )
               .slice(0, 4),
           );
@@ -491,8 +546,13 @@ export default function Site({ page }: { page: string }) {
               {snapshot && !failed && (
                 <span className="sync-count">
                   {" "}
-                  · {live.size}/{plans.filter((p) => p.price !== null).length}{" "}
-                  synced ·{" "}
+                  · {live.size}/{plans.length} synced ·{" "}
+                  {plans.some((p) => p.id.startsWith("live-")) && (
+                    <Link href="/packages">
+                      {plans.filter((p) => p.id.startsWith("live-")).length} new
+                      plans ·{" "}
+                    </Link>
+                  )}
                   <Link href="/providers#register">
                     {newCount
                       ? newCount + " new listings"
@@ -523,13 +583,13 @@ export default function Site({ page }: { page: string }) {
             <button
               className="refresh"
               onClick={() => void refresh(true)}
-              disabled={busy}
+              disabled={manualBusy}
               aria-label="Refresh package details"
-              aria-busy={busy}
-              title="Check TRCSL operator registers and package pages. Times are in Sri Lanka time."
+              aria-busy={manualBusy}
+              title="Check provider websites and TRCSL. See Providers for results."
             >
               <RefreshCw size={15} aria-hidden="true" />
-              <span>{busy ? "Checking" : "Refresh"}</span>
+              <span>{manualBusy ? "Checking" : "Refresh"}</span>
             </button>
           </div>
         </div>
@@ -601,12 +661,13 @@ export default function Site({ page }: { page: string }) {
               <p>
                 While this page is open, we check published offers every minute.
                 Refresh checks TRCSL licence tables and official package pages.
-                Newly listed operators appear under Providers. New Hutch Anytime
-                and SLT HBB Anytime tiers can be detected automatically. Other
-                new plan families need verification before comparison. Requests
-                within 15 seconds may share a result. Last updated is the last
-                successful sync in Sri Lanka time, not the date a provider
-                changed its prices.
+                Refresh also loads public Mobitel and Starlink pages and looks
+                for package tables on sites linked by TRCSL. Checks within 30
+                seconds may share a result. Browser-rendered results can remain
+                visible for five minutes. Only supported formats with clear
+                prices, allowances and validity are added. See Providers for
+                website checks. Last updated is the last successful sync in Sri
+                Lanka time, not the date a provider changed its prices.
               </p>
               <p>
                 Synced plans use matched prices, anytime data and validity from
@@ -664,7 +725,7 @@ export default function Site({ page }: { page: string }) {
                       <th>Package</th>
                       {selected.map((p) => (
                         <th key={p.id}>
-                          <Logo id={p.provider} />
+                          <Logo id={p.provider} operator={p.operator} />
                           {p.name}
                           <button
                             className="block mt-2"
@@ -717,11 +778,9 @@ export default function Site({ page }: { page: string }) {
                   {search}
                   <div className="flex gap-3 flex-wrap mt-4">
                     {!current &&
-                      select(
-                        "network",
-                        "Provider",
-                        providers.map((v) => v.name),
-                      )}
+                      select("network", "Provider", [
+                        ...new Set(plans.map((p) => provider(p).name)),
+                      ])}
                     {select("type", "Connection", [
                       ...new Set(plans.map((p) => p.type)),
                     ])}
@@ -776,7 +835,7 @@ export default function Site({ page }: { page: string }) {
                 return (
                   <article key={p.id}>
                     <div className="flex justify-between items-center">
-                      <Logo id={p.provider} />
+                      <Logo id={p.provider} operator={p.operator} />
                       <small className="tag">{p.type}</small>
                     </div>
                     <h3>{p.name}</h3>

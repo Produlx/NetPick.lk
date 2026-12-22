@@ -734,3 +734,8 @@ article {
 .registry a:hover,.sync-count a:hover {text-decoration:underline}
 .registry p {margin:12px 0}
 .sync-info {min-width:0;overflow-wrap:anywhere}
+
+.scan-report {margin:20px 0; padding:14px; border:1px solid var(--line);border-radius:14px}
+.scan-report summary {cursor:pointer;color:var(--green)}
+.scan-report div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-top:12px}
+.operator-name {overflow-wrap:anywhere;min-width:0}

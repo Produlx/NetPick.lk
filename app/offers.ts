@@ -156,3 +156,116 @@ export function discoverTiers(
   }
   return added;
 }
+
+export function otherTiers(
+  plans: Plan[],
+  pages: Map<string, string>,
+  date: string,
+) {
+  const all: Plan[] = [];
+  for (const source of new Set(plans.map((p) => p.source))) {
+    const group = plans.filter((p) => p.source === source);
+    const seed = group[0],
+      text = pages.get(source) || "";
+    const matches = new Map<string, Plan>();
+    function check(
+      name: string,
+      key: string,
+      price: number,
+      gb: number | null,
+    ) {
+      if (group.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+        return;
+      const id = "live-" + seed.provider + "-" + key;
+      const p = readOffer(
+        { ...seed, id, name, price, gb, verified: date, pick: 0 },
+        text,
+      );
+      if (p) matches.set(id, p);
+    }
+    if (seed.provider === "dialog" && seed.type === "Mobile data")
+      for (const m of text.matchAll(
+        /\b((\d+) (?:Data|Anytime(?: Ultra)?) Plan) [\d.]+ GB Anytime Data/gi,
+      ))
+        check(m[1], "mobile-" + m[2], Number(m[2]), null);
+    if (seed.provider === "dialog" && seed.type === "Home broadband")
+      for (const m of text.matchAll(/\b(\d+)GB Home Wi-fi Plan \(Onetime\)/gi))
+        check(m[1] + "GB Home Wi-Fi", "wifi-" + m[1], 0, Number(m[1]));
+    if (seed.provider === "airtel")
+      for (const m of text.matchAll(
+        /Rs\. (\d+) \/ taxes per month Unlimited Local Calls Additional/g,
+      ))
+        check("Prepaid " + m[1], m[1], Number(m[1]), null);
+    if (seed.provider === "slt" && seed.type === "Mobile data") {
+      const tiers: Plan[] = [];
+      for (const m of text.matchAll(
+        /Anytime Data Rollover (\d+) Days \| Rs\. ([\d,]+)\.00 Rs\. \2\.00 Including Tax Anytime Bundle (\d+(?:\.\d+)?) (GB|MB) Activation Methods [^|]{0,250}?Automatic Deactivation within \1 days\b/gi,
+      )) {
+        const price = money(m[2]),
+          days = Number(m[1]),
+          gb = Number(m[3]) / (m[4] === "MB" ? 1024 : 1);
+        if (!(
+          price > 0 &&
+          price < 1000000 &&
+          days > 0 &&
+          days <= 366 &&
+          gb > 0 &&
+          gb <= 100000
+        ))
+          continue;
+        const saved = group.find((p) => p.price === price);
+        tiers.push({
+          ...seed,
+          id: saved?.id ?? "live-mobitel-" + price,
+          price,
+          days,
+          gb,
+          name: "Mobitel Rollover " + m[3] + m[4],
+          verified: saved?.verified ?? date,
+          pick: 0,
+          terms:
+            "Prepaid rollover. Confirm activation and renewal conditions with Mobitel.",
+        });
+      }
+      all.push(
+        ...tiers.filter((t) => tiers.filter((v) => v.id === t.id).length === 1),
+      );
+    }
+    if (
+      seed.provider === "starlink" &&
+      text.includes("Enter your address to see plans and pricing.") &&
+      text.includes("Unlimited Data")
+    ) {
+      const cards: Plan[] = [];
+      for (const m of text.matchAll(
+        /(?:^|\n)\s*(Residential(?: [A-Za-z0-9+.-]+){0,3})\s*\n+\s*Up to (\d+\+?) Mbps\.[^\n]{1,180}?\b(\d{1,2})(?:th|st|nd|rd) percentile download speeds\./gi,
+      )) {
+        const name = m[1],
+          saved = group.find((p) => p.name === name);
+        cards.push({
+          ...seed,
+          id:
+            saved?.id ??
+            "live-starlink-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+          name,
+          speed: "Up to " + m[2] + " Mbps (" + m[3] + "th percentile)",
+          price: null,
+          gb: null,
+          days: null,
+          pick: saved?.pick ?? 0,
+          verified: saved?.verified ?? date,
+          terms:
+            saved?.terms ??
+            "Address required for pricing and availability. Check equipment, shipping, installation and congestion policies.",
+        });
+      }
+      all.push(
+        ...cards.filter(
+          (p) => cards.filter((v) => v.name === p.name).length === 1,
+        ),
+      );
+    }
+    all.push(...matches.values());
+  }
+  return all;
+}
